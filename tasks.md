@@ -26,7 +26,7 @@ Este plano descreve a construção passo-a-passo do nosso sistema. Cada tarefa d
 - **Tarefa 0.4 [MONOREPO]:** Criar as estruturas de pastas vazias para `packages/api`, `packages/app`, `packages/workers` e `packages/shared`.
 - **Tarefa 0.5 [MONOREPO]:** Configurar `eslint` e `prettier` na raiz do monorepo, com regras estritas (ex: `eslint-plugin-simple-import-sort`) para forçar código limpo e organizado em todos os pacotes.
 - **Tarefa 0.6 [SHARED]:** Adicionar `prisma` e `zod` como dependências.
-- **Tarefa 0.7 [SHARED]:** Criar o arquivo `packages/shared/db/schema.dbml` e preenchê-lo com **todas** as 15 tabelas da especificação v2.6.
+- **Tarefa 0.7 [SHARED]:** Criar o arquivo `packages/shared/db/schema.dbml` e preenchê-lo com **todas** as tabelas do arquivo dbschema.md.
 - **Tarefa 0.8 [SHARED]:** Gerar o `schema.prisma` a partir do `schema.dbml` e gerar o primeiro cliente Prisma (`prisma generate`).
 - **Tarefa 0.9 [API]:** Inicializar um projeto NestJS em `packages/api`. Configurar para usar `eslint`/`prettier` e `tsconfig.json` do monorepo.
 - **Tarefa 0.10 [WORKERS]:** Inicializar um projeto NestJS em `packages/workers`. Configurar para usar `eslint`/`prettier` e `tsconfig.json` do monorepo.
