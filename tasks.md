@@ -30,9 +30,9 @@ Este plano descreve a construção passo-a-passo do nosso sistema. Cada tarefa d
 - **Tarefa 0.8 [SHARED]:** Gerar o `schema.prisma` a partir do `schema.dbml` e gerar o primeiro cliente Prisma (`prisma generate`).
 - **Tarefa 0.9 [API]:** Inicializar um projeto NestJS em `packages/api`. Configurar para usar `eslint`/`prettier` e `tsconfig.json` do monorepo.
 - **Tarefa 0.10 [WORKERS]:** Inicializar um projeto NestJS em `packages/workers`. Configurar para usar `eslint`/`prettier` e `tsconfig.json` do monorepo.
-- **Tarefa 0.11 [APP]:** Inicializar um projeto Next.js (com TypeScript) em `packages/app`. Configurar para usar `eslint`/`prettier` do monorepo.
+- **Tarefa 0.11 [APP]:** Inicializar um projeto Next.js (com TypeScript e Tailwind, use o template oferecido na cli) em `packages/app`. Configurar para usar `eslint`/`prettier` do monorepo.
 - **Tarefa 0.12 [APP]:** Configurar o `tsconfig.json` do `packages/app` para usar aliases de importação (ex: `@/components/*`, `@/lib/*`, `@/hooks/*`).
-- **Tarefa 0.13 [APP]:** Instalar e configurar `tailwindcss`.
+- **Tarefa 0.13 [APP]:** Verificar e configurar `tailwindcss`.
 - **Tarefa 0.14 [APP]:** Instalar e configurar `framer-motion`.
 - **Tarefa 0.15 [APP]:** Instalar e configurar `shadcn/ui`. Fazer o `init` e criar os componentes base (ex: `button`, `input`, `dialog`).
 - **Tarefa 0.16 [DOCKER]:** Criar o `docker-compose.yml` (conforme especificação DAS) com serviços para `db` (PostgreSQL), `cache` (Redis) e `broker` (Kafka).

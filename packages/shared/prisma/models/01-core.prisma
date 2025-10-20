@@ -1,0 +1,41 @@
+model Tenant {
+  id           String   @id @db.Uuid @default(dbgenerated("gen_random_uuid()"))
+  name         String
+  api_key_hash String   @unique
+  created_at   DateTime @default(now())
+
+  users            User[]
+  webhookEndpoints WebhookEndpoint[]
+  domains          Domain[]
+  eventLogs        EventLog[]
+}
+
+model User {
+  id                String   @id @db.Uuid @default(dbgenerated("gen_random_uuid()"))
+  tenant_id         String   @db.Uuid
+  email             String   @unique
+  name              String?
+  organization_role String   @default("member")
+  created_at        DateTime @default(now())
+
+  tenant Tenant @relation(fields: [tenant_id], references: [id], onDelete: Cascade, onUpdate: Cascade)
+
+  boardMemberships BoardMembership[]
+  auditLogs        CardAuditLog[] @relation("AuditLogUser")
+}
+
+model WebhookEndpoint {
+  id                    String   @id @db.Uuid @default(dbgenerated("gen_random_uuid()"))
+  tenant_id             String   @db.Uuid
+  display_name          String
+  target_url            String
+  auth_config_encrypted String
+  created_at            DateTime @default(now())
+
+  tenant Tenant @relation(fields: [tenant_id], references: [id], onDelete: Cascade, onUpdate: Cascade)
+
+  webhookSendLogs WebhookSendLog[]
+
+  @@index([tenant_id])
+}
+

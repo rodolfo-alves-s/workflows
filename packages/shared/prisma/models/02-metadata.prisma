@@ -1,0 +1,41 @@
+model Domain {
+  id                      String    @id @db.Uuid @default(dbgenerated("gen_random_uuid()"))
+  tenant_id               String    @db.Uuid
+  display_name            String
+  data_name               String
+  primary_key_property_id String?   @db.Uuid
+  created_at              DateTime  @default(now())
+
+  tenant     Tenant   @relation(fields: [tenant_id], references: [id], onDelete: Cascade, onUpdate: Cascade)
+  properties Property[]
+  boards     Board[]
+
+  primaryKeyProperty Property? @relation("PrimaryKeyProperty", fields: [primary_key_property_id], references: [id], onDelete: SetNull, onUpdate: Cascade)
+
+  @@unique([tenant_id, data_name])
+  @@index([tenant_id])
+}
+
+model Property {
+  id                           String   @id @db.Uuid @default(dbgenerated("gen_random_uuid()"))
+  domain_id                    String   @db.Uuid
+  display_name                 String
+  data_name                    String
+  data_type                    String
+  reference_target_domain_id   String?  @db.Uuid
+  reference_target_property_id String?  @db.Uuid
+  created_at                   DateTime @default(now())
+
+  domain Domain @relation(fields: [domain_id], references: [id], onDelete: Cascade, onUpdate: Cascade)
+
+  // Self/Domain references
+  referenceTargetDomain   Domain?   @relation("PropertyTargetDomain", fields: [reference_target_domain_id], references: [id], onDelete: SetNull, onUpdate: Cascade)
+  referenceTargetProperty Property? @relation("PropertyTargetProperty", fields: [reference_target_property_id], references: [id], onDelete: SetNull, onUpdate: Cascade)
+
+  // Reverse relation from Domain.primary_key_property_id
+  primaryOfDomain Domain[] @relation("PrimaryKeyProperty")
+
+  @@unique([domain_id, data_name])
+  @@index([domain_id])
+}
+
