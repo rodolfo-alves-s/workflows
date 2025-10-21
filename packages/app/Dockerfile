@@ -10,7 +10,7 @@ COPY tsconfig.base.json ./
 RUN pnpm -w install --frozen-lockfile
 
 FROM deps AS build
-RUN sh -lc "pnpm -w exec sh -lc 'cd packages/app && next build --turbopack'"
+RUN sh -lc "cd packages/app && node ../../node_modules/next/dist/bin/next build --turbopack"
 
 FROM base AS runner
 WORKDIR /app

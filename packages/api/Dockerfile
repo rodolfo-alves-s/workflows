@@ -13,7 +13,7 @@ FROM deps AS build
 ARG DATABASE_URL=postgresql://workflows:workflows@db:5432/workflows?schema=public
 ENV DATABASE_URL=$DATABASE_URL
 RUN pnpm -w -F @workflows/shared prisma:compose && pnpm -w -F @workflows/shared prisma:generate
-RUN pnpm -w exec tsc -p packages/api/tsconfig.json
+RUN node node_modules/typescript/bin/tsc -p packages/api/tsconfig.json
 
 FROM base AS runner
 WORKDIR /app

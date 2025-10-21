@@ -10,7 +10,7 @@ COPY tsconfig.base.json ./
 RUN pnpm -w install --frozen-lockfile
 
 FROM deps AS build
-RUN pnpm -w exec tsc -p packages/workers/tsconfig.json
+RUN node node_modules/typescript/bin/tsc -p packages/workers/tsconfig.json
 
 FROM base AS runner
 WORKDIR /app
