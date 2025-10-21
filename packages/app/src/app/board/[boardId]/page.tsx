@@ -114,6 +114,7 @@ export default function BoardViewPage() {
     <AppShell>
       <div className="flex items-center justify-between mb-4">
         <h1 className="accent-text text-2xl font-semibold">{board?.name ?? 'Quadro'}</h1>
+        <a href={`/board/${boardId}/settings`} className="text-sm text-brand hover:underline">Configurações</a>
       </div>
       <div className="overflow-x-auto">
         {phases.length === 0 && !loading ? (
