@@ -18,6 +18,7 @@ ENV NODE_ENV=production
 COPY --from=deps /app/node_modules ./node_modules
 COPY --from=build /app/packages/app/.next ./packages/app/.next
 COPY packages/app/public ./packages/app/public
+COPY packages/app/package.json ./packages/app/package.json
 RUN pnpm -C packages/app install --prod
 ENV PORT=3002
 EXPOSE 3002

@@ -22,6 +22,7 @@ ENV NODE_PATH=/app/node_modules
 COPY --from=deps /app/node_modules ./node_modules
 COPY package.json pnpm-workspace.yaml ./
 COPY --from=build /app/packages/api/dist ./packages/api/dist
+COPY packages/api/package.json ./packages/api/package.json
 RUN pnpm -C packages/api install --prod
 ENV PORT=3000
 EXPOSE 3000
