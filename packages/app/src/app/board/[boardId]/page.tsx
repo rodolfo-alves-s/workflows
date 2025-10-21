@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react';
 import { useParams } from 'next/navigation';
 import { AppShell } from '@/components/app-shell';
 import { api } from '@/lib/api';
-import { motion } from 'framer-motion';
+import { motion, Reorder } from 'framer-motion';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
@@ -18,6 +18,7 @@ export default function BoardViewPage() {
   const boardId = params.boardId;
   const [board, setBoard] = useState<Board | null>(null);
   const [phases, setPhases] = useState<Phase[]>([]);
+  const [originalOrder, setOriginalOrder] = useState<string[]>([]);
   const [loading, setLoading] = useState(true);
 
   // Modals & form state
@@ -34,7 +35,9 @@ export default function BoardViewPage() {
         const b = await api<Board>(`/boards/${boardId}`);
         setBoard(b);
         const p = await api<Phase[]>(`/boards/${boardId}/phases`);
-        setPhases(p as any);
+        const sorted = (p as any).sort((a: Phase, b: Phase) => (a.order ?? 0) - (b.order ?? 0));
+        setPhases(sorted);
+        setOriginalOrder(sorted.map((x: Phase) => x.id));
       } finally {
         setLoading(false);
       }
@@ -61,7 +64,9 @@ export default function BoardViewPage() {
 
   const reloadPhases = async () => {
     const p = await api<Phase[]>(`/boards/${boardId}/phases`);
-    setPhases(p as any);
+    const sorted = (p as any).sort((a: Phase, b: Phase) => (a.order ?? 0) - (b.order ?? 0));
+    setPhases(sorted);
+    setOriginalOrder(sorted.map((x: Phase) => x.id));
   };
 
   const createPhase = async () => {
@@ -117,40 +122,38 @@ export default function BoardViewPage() {
           </div>
         ) : null}
 
-        <div className="flex gap-4 min-w-max pr-4">
+        <Reorder.Group axis="x" values={phases} onReorder={setPhases} className="flex gap-4 min-w-max pr-4">
           {phases.map((ph, i) => (
-            <motion.div
-              key={ph.id}
-              initial={{ opacity: 0, y: 6 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: i * 0.05 }}
-              className="w-72 shrink-0 rounded-xl border border-border/60 bg-card"
-            >
-              <div className="px-3 py-2 border-b border-border/60 flex items-center justify-between">
+            <Reorder.Item value={ph} key={ph.id} className="w-72 shrink-0 rounded-xl border border-border/60 bg-card">
+              <motion.div initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.05 }}>
+              <div className="px-3 py-2 border-b border-border/60 flex items-center justify-between cursor-grab active:cursor-grabbing select-none">
                 <div className="accent-text text-sm font-semibold">{ph.name}</div>
                 <div className="flex items-center gap-1">
                   <Button
                     variant="ghost"
                     size="icon"
+                    onPointerDown={(e) => e.stopPropagation()}
                     onClick={() => openEdit(ph)}
                     aria-label="Editar fase"
-                    className="h-7 w-7"
+                    className="h-7 w-7 cursor-pointer"
                   >
                     <Pencil className="h-4 w-4" />
                   </Button>
                   <Button
                     variant="ghost"
                     size="icon"
+                    onPointerDown={(e) => e.stopPropagation()}
                     onClick={() => openDelete(ph)}
                     aria-label="Remover fase"
-                    className="h-7 w-7 text-destructive"
+                    className="h-7 w-7 text-destructive cursor-pointer"
                   >
                     <Trash2 className="h-4 w-4" />
                   </Button>
                 </div>
               </div>
               <div className="p-3 text-xs text-muted-foreground">Sem cards ainda.</div>
-            </motion.div>
+              </motion.div>
+            </Reorder.Item>
           ))}
 
           {/* Fase mock para criação */}
@@ -163,8 +166,11 @@ export default function BoardViewPage() {
           >
             <Plus className="h-4 w-4 mr-2" /> Nova fase
           </motion.button>
-        </div>
+        </Reorder.Group>
       </div>
+
+      {/* Persistir reordenação */}
+      <OrderPersister boardId={boardId as string} phases={phases} originalOrder={originalOrder} onPersisted={setOriginalOrder} />
 
       {/* Modal Criar */}
       <Dialog open={createOpen} onOpenChange={setCreateOpen}>
@@ -246,4 +252,27 @@ export default function BoardViewPage() {
       </Dialog>
     </AppShell>
   );
+}
+
+function OrderPersister({ boardId, phases, originalOrder, onPersisted }: { boardId: string; phases: Phase[]; originalOrder: string[]; onPersisted: (ids: string[]) => void }) {
+  const [saving, setSaving] = useState(false);
+  useEffect(() => {
+    const current = phases.map((p) => p.id);
+    if (saving) return; // avoid loops
+    if (current.join(',') === originalOrder.join(',')) return;
+    (async () => {
+      setSaving(true);
+      try {
+        await Promise.all(
+          phases.map((p, idx) => api(`/boards/${boardId}/phases/${p.id}`, { method: 'PUT', body: JSON.stringify({ order: idx }) }))
+        );
+        onPersisted(current);
+      } catch {
+        // ignore toast here to avoid noise; UI order will revert on next reload if needed
+      } finally {
+        setSaving(false);
+      }
+    })();
+  }, [phases]);
+  return null;
 }
