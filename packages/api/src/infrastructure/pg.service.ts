@@ -75,6 +75,31 @@ export class PgService implements OnModuleInit, OnModuleDestroy {
         auth_config_encrypted text not null,
         created_at timestamp not null default now()
       );
+      -- Boards
+      create table if not exists "Board" (
+        id uuid primary key default gen_random_uuid(),
+        tenant_id uuid references "Tenant"(id) on delete cascade not null,
+        name varchar not null,
+        scope_domain_id uuid references "Domain"(id) not null,
+        created_at timestamp not null default now()
+      );
+      create table if not exists "BoardMembership" (
+        id uuid primary key default gen_random_uuid(),
+        user_id uuid references "User"(id) on delete cascade not null,
+        board_id uuid references "Board"(id) on delete cascade not null,
+        role varchar not null,
+        created_at timestamp not null default now(),
+        unique (user_id, board_id)
+      );
+      create table if not exists "Phase" (
+        id uuid primary key default gen_random_uuid(),
+        board_id uuid references "Board"(id) on delete cascade not null,
+        name varchar not null,
+        "order" int not null default 0,
+        movementPolicy varchar not null default 'free',
+        entry_conditions_json jsonb,
+        created_at timestamp not null default now()
+      );
     `);
   }
 }

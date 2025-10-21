@@ -7,9 +7,10 @@ import { AuthModule } from './auth/auth.module';
 import { DomainModule } from './domain/domain.module';
 import { PropertyModule } from './property/property.module';
 import { WebhookModule } from './webhook/webhook.module';
+import { BoardsModule } from './boards/boards.module';
 
 @Module({
-  imports: [AuthModule, DomainModule, PropertyModule, WebhookModule],
+  imports: [AuthModule, DomainModule, PropertyModule, WebhookModule, BoardsModule],
   controllers: [AppController, HealthController],
   providers: [RedisService, PgService],
 })
