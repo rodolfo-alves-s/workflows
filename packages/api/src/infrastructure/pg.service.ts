@@ -1,0 +1,43 @@
+import { Injectable, OnModuleDestroy, OnModuleInit } from '@nestjs/common';
+import { Pool, QueryResult, QueryResultRow } from 'pg';
+
+@Injectable()
+export class PgService implements OnModuleInit, OnModuleDestroy {
+  private pool!: Pool;
+
+  async onModuleInit(): Promise<void> {
+    const connectionString = process.env.DATABASE_URL ??
+      'postgresql://workflows:workflows@localhost:5432/workflows?schema=public';
+    this.pool = new Pool({ connectionString });
+    await this.ensureSchema();
+  }
+
+  async onModuleDestroy(): Promise<void> {
+    if (this.pool) await this.pool.end();
+  }
+
+  async query<T extends QueryResultRow = QueryResultRow>(text: string, params?: any[]): Promise<QueryResult<T>> {
+    return this.pool.query<T>(text, params);
+  }
+
+  private async ensureSchema(): Promise<void> {
+    // Minimal tables for auth (Tenant, User) without full constraints
+    await this.pool.query(`
+      create extension if not exists pgcrypto;
+      create table if not exists "Tenant" (
+        id uuid primary key default gen_random_uuid(),
+        name varchar not null,
+        api_key_hash varchar,
+        created_at timestamp not null default now()
+      );
+      create table if not exists "User" (
+        id uuid primary key default gen_random_uuid(),
+        tenant_id uuid references "Tenant"(id) not null,
+        email varchar unique not null,
+        name varchar,
+        organization_role varchar not null default 'member',
+        created_at timestamp not null default now()
+      );
+    `);
+  }
+}
