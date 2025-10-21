@@ -1,0 +1,26 @@
+FROM node:20-alpine AS base
+WORKDIR /app
+ENV NODE_ENV=production
+RUN corepack enable
+
+FROM base AS deps
+WORKDIR /app
+COPY package.json pnpm-workspace.yaml .npmrc* ./
+COPY packages ./packages
+COPY tsconfig.base.json ./
+RUN pnpm -w install --frozen-lockfile
+
+FROM deps AS build
+ARG DATABASE_URL=postgresql://workflows:workflows@db:5432/workflows?schema=public
+ENV DATABASE_URL=$DATABASE_URL
+RUN pnpm -w -F @workflows/shared prisma:compose && pnpm -w -F @workflows/shared prisma:generate
+RUN pnpm -w -F @workflows/api build
+
+FROM base AS runner
+WORKDIR /app
+COPY --from=deps /app/node_modules ./node_modules
+COPY --from=build /app/packages/api/dist ./packages/api/dist
+ENV PORT=3000
+EXPOSE 3000
+CMD ["node", "packages/api/dist/main.js"]
+

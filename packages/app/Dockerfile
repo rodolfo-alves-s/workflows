@@ -1,0 +1,24 @@
+FROM node:20-alpine AS base
+WORKDIR /app
+ENV NODE_ENV=production
+RUN corepack enable
+
+FROM base AS deps
+WORKDIR /app
+COPY package.json pnpm-workspace.yaml .npmrc* ./
+COPY packages ./packages
+COPY tsconfig.base.json ./
+RUN pnpm -w install --frozen-lockfile
+
+FROM deps AS build
+RUN pnpm -w -F @workflows/app build
+
+FROM base AS runner
+WORKDIR /app
+COPY --from=deps /app/node_modules ./node_modules
+COPY --from=build /app/packages/app/.next ./packages/app/.next
+COPY packages/app/public ./packages/app/public
+ENV PORT=3002
+EXPOSE 3002
+CMD ["pnpm","-w","-F","@workflows/app","start"]
+
