@@ -130,16 +130,16 @@ export default function AdminDomainsPage() {
   return (
     <div className="space-y-4">
       <div className="flex items-center justify-between">
-        <h1 className="accent-text text-2xl font-semibold">Domains</h1>
-        <Button onClick={() => { resetForm(); setOpen(true); }}>New Domain</Button>
+        <h1 className="accent-text text-2xl font-semibold">Domínios</h1>
+        <Button onClick={() => { resetForm(); setOpen(true); }}>Novo domínio</Button>
       </div>
       <div className="overflow-x-auto rounded-xl border border-border/60 bg-card">
         <table className="w-full text-sm">
           <thead className="bg-muted/70 text-left">
             <tr>
-              <th className="p-3">Display Name</th>
-              <th className="p-3">Key</th>
-              <th className="p-3">Actions</th>
+              <th className="p-3">Nome</th>
+              <th className="p-3">Chave</th>
+              <th className="p-3">Ações</th>
             </tr>
           </thead>
           <tbody>
@@ -148,14 +148,14 @@ export default function AdminDomainsPage() {
                 <td className="p-3">{d.display_name}</td>
                 <td className="p-3 text-muted-foreground">{d.data_name}</td>
                 <td className="p-3 flex gap-2">
-                  <Button onClick={() => openProps(d)} className="bg-accent text-foreground hover:bg-accent/80">Properties</Button>
-                  <Button onClick={() => { setEdit(d); setName(d.display_name); setKey(d.data_name); setOpen(true); }}>Edit</Button>
-                  <Button onClick={() => onDelete(d.id)} className="bg-destructive hover:bg-destructive/90">Delete</Button>
+                  <Button onClick={() => openProps(d)} className="bg-accent text-foreground hover:bg-accent/80">Propriedades</Button>
+                  <Button onClick={() => { setEdit(d); setName(d.display_name); setKey(d.data_name); setOpen(true); }}>Editar</Button>
+                  <Button onClick={() => onDelete(d.id)} className="bg-destructive hover:bg-destructive/90">Excluir</Button>
                 </td>
               </tr>
             ))}
             {domains.length === 0 && !loading ? (
-              <tr><td className="p-3 text-muted-foreground" colSpan={3}>No domains yet.</td></tr>
+              <tr><td className="p-3 text-muted-foreground" colSpan={3}>Nenhum domínio ainda.</td></tr>
             ) : null}
           </tbody>
         </table>
@@ -164,18 +164,18 @@ export default function AdminDomainsPage() {
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>{edit ? 'Edit Domain' : 'New Domain'}</DialogTitle>
+            <DialogTitle>{edit ? 'Editar domínio' : 'Novo domínio'}</DialogTitle>
           </DialogHeader>
           <div className="space-y-3 py-2">
             <div className="space-y-1.5">
-              <label className="text-xs text-muted-foreground">Display Name</label>
+              <label className="text-xs text-muted-foreground">Nome</label>
               <Input value={name} onChange={(e) => setName(e.target.value)} />
             </div>
             <div className="space-y-1.5">
-              <label className="text-xs text-muted-foreground">Key</label>
+              <label className="text-xs text-muted-foreground">Chave</label>
               <Input value={key} onChange={(e) => setKey(e.target.value)} />
             </div>
-            <div className="pt-2 flex justify-end"><Button onClick={onSave}>{edit ? 'Save' : 'Create'}</Button></div>
+            <div className="pt-2 flex justify-end"><Button onClick={onSave}>{edit ? 'Salvar' : 'Criar'}</Button></div>
           </div>
         </DialogContent>
       </Dialog>
@@ -183,22 +183,22 @@ export default function AdminDomainsPage() {
       <Dialog open={propOpen} onOpenChange={setPropOpen}>
         <DialogContent className="max-w-2xl">
           <DialogHeader>
-            <DialogTitle>Properties — {selected?.display_name}</DialogTitle>
+            <DialogTitle>Propriedades — {selected?.display_name}</DialogTitle>
           </DialogHeader>
           <div className="space-y-3">
             <div className="flex flex-wrap gap-2">
-              <Input placeholder="Display name" value={pName} onChange={(e) => setPName(e.target.value)} />
-              <Input placeholder="key" value={pKey} onChange={(e) => setPKey(e.target.value)} />
+              <Input placeholder="Nome" value={pName} onChange={(e) => setPName(e.target.value)} />
+              <Input placeholder="chave" value={pKey} onChange={(e) => setPKey(e.target.value)} />
               <select
                 className="h-10 rounded-md border border-border bg-background px-3 text-sm"
                 value={pType}
                 onChange={(e) => setPType(e.target.value)}
               >
-                <option value="string">string</option>
+                <option value="string">texto</option>
                 <option value="number">number</option>
-                <option value="boolean">boolean</option>
-                <option value="date">date</option>
-                <option value="reference">reference</option>
+                <option value="boolean">booleano</option>
+                <option value="date">data</option>
+                <option value="reference">relacionamento</option>
               </select>
               {pType === 'reference' ? (
                 <>
@@ -212,7 +212,7 @@ export default function AdminDomainsPage() {
                       } else { setRefProperties([]); }
                     }}
                   >
-                    <option value="">Target domain…</option>
+                    <option value="">Domínio de destino…</option>
                     {allDomains.filter(d => !selected || d.id !== selected.id).map(d => (
                       <option key={d.id} value={d.id}>{d.display_name}</option>
                     ))}
@@ -223,29 +223,29 @@ export default function AdminDomainsPage() {
                     onChange={(e) => setRefPropertyId(e.target.value)}
                     disabled={!refDomainId}
                   >
-                    <option value="">Target property…</option>
+                    <option value="">Propriedade de destino…</option>
                     {refProperties.map(p => (
                       <option key={p.id} value={p.id}>{p.display_name}</option>
                     ))}
                   </select>
                 </>
               ) : null}
-              <Button onClick={saveProp}>Add</Button>
+              <Button onClick={saveProp}>Adicionar</Button>
             </div>
             <div className="border border-border/60 rounded-lg overflow-hidden bg-card">
               <table className="w-full text-sm">
-                <thead className="bg-muted/70"><tr><th className="p-2 text-left">Name</th><th className="p-2 text-left">Key</th><th className="p-2 text-left">Type</th><th className="p-2">Actions</th></tr></thead>
+                <thead className="bg-muted/70"><tr><th className="p-2 text-left">Nome</th><th className="p-2 text-left">Chave</th><th className="p-2 text-left">Tipo</th><th className="p-2">Ações</th></tr></thead>
                 <tbody>
                   {properties.map((p) => (
                     <tr key={p.id} className="border-t border-border/60">
                       <td className="p-2">{p.display_name}</td>
                       <td className="p-2 text-muted-foreground">{p.data_name}</td>
                       <td className="p-2 text-muted-foreground">{p.data_type}</td>
-                      <td className="p-2 text-right"><Button className="bg-destructive hover:bg-destructive/90" onClick={() => deleteProp(p.id)}>Delete</Button></td>
+                      <td className="p-2 text-right"><Button className="bg-destructive hover:bg-destructive/90" onClick={() => deleteProp(p.id)}>Excluir</Button></td>
                     </tr>
                   ))}
                   {properties.length === 0 && (
-                    <tr><td className="p-2 text-muted-foreground" colSpan={4}>No properties</td></tr>
+                    <tr><td className="p-2 text-muted-foreground" colSpan={4}>Nenhuma propriedade</td></tr>
                   )}
                 </tbody>
               </table>

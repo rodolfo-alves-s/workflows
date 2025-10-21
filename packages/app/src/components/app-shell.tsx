@@ -44,11 +44,11 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         </SidebarHeader>
         <SidebarContent>
           <SidebarGroup>
-            <SidebarGroupLabel>General</SidebarGroupLabel>
+            <SidebarGroupLabel>Geral</SidebarGroupLabel>
             <SidebarGroupContent>
               <SidebarMenu>
-                <NavLink href="/" label="Dashboard" icon={LayoutDashboard} />
-                <NavLink href="/boards" label="Boards" icon={Layers3} />
+                <NavLink href="/" label="Painel" icon={LayoutDashboard} />
+                <NavLink href="/boards" label="Quadros" icon={Layers3} />
               </SidebarMenu>
             </SidebarGroupContent>
           </SidebarGroup>
@@ -57,7 +57,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               <SidebarGroupLabel>Admin</SidebarGroupLabel>
               <SidebarGroupContent>
                 <SidebarMenu>
-                  <NavLink href="/admin/domains" label="Domains" icon={Wrench} />
+                  <NavLink href="/admin/domains" label="Domínios" icon={Wrench} />
                   <NavLink href="/admin/webhooks" label="Webhooks" icon={Webhook} />
                 </SidebarMenu>
               </SidebarGroupContent>
@@ -69,11 +69,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       <SidebarInset>
         <div className="sticky top-0 z-20 flex h-12 items-center gap-2 border-b border-border bg-background/80 px-3">
           <SidebarTrigger />
-          <div className="text-sm text-muted-foreground">Press Ctrl/Cmd+B to toggle</div>
+          <div className="text-sm text-muted-foreground">Pressione Ctrl/Cmd+B para alternar</div>
         </div>
         <div className="p-6">{children}</div>
       </SidebarInset>
     </SidebarProvider>
   );
 }
-

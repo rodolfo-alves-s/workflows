@@ -42,31 +42,31 @@ export default function BoardsPage() {
   return (
     <AppShell>
       <div className="flex items-center justify-between">
-        <h1 className="accent-text text-2xl font-semibold">Boards</h1>
-        <Button onClick={() => setOpen(true)}>New Board</Button>
+        <h1 className="accent-text text-2xl font-semibold">Quadros</h1>
+        <Button onClick={() => setOpen(true)}>Novo quadro</Button>
       </div>
       <div className="mt-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
         {boards.map((b, i) => (
           <motion.div key={b.id} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.03 }} className="rounded-xl border border-border/60 bg-card p-4 shadow-sm">
             <div className="accent-text text-lg font-semibold">{b.name}</div>
-            <div className="text-xs text-muted-foreground mt-1">Domain: {b.scope_domain_id.slice(0, 8)}</div>
+            <div className="text-xs text-muted-foreground mt-1">Domínio: {b.scope_domain_id.slice(0, 8)}</div>
           </motion.div>
         ))}
         {boards.length === 0 ? (
-          <div className="text-muted-foreground text-sm">No boards yet. Create one.</div>
+          <div className="text-muted-foreground text-sm">Nenhum quadro ainda. Crie um.</div>
         ) : null}
       </div>
 
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent>
-          <DialogHeader><DialogTitle>Create Board</DialogTitle></DialogHeader>
+          <DialogHeader><DialogTitle>Criar quadro</DialogTitle></DialogHeader>
           <motion.div initial={{ opacity: 0, y: 4 }} animate={{ opacity: 1, y: 0 }} className="space-y-3">
             <div className="space-y-1.5">
-              <label className="text-xs text-muted-foreground">Name</label>
+              <label className="text-xs text-muted-foreground">Nome</label>
               <Input value={name} onChange={(e) => setName(e.target.value)} />
             </div>
             <div className="space-y-1.5">
-              <label className="text-xs text-muted-foreground">Scope Domain</label>
+              <label className="text-xs text-muted-foreground">Domínio de escopo</label>
               <select className="h-10 rounded-md border border-border bg-background px-3 text-sm w-full" value={domainId} onChange={(e) => setDomainId(e.target.value)}>
                 <option value="">Select domain…</option>
                 {domains.map((d) => (
@@ -74,11 +74,10 @@ export default function BoardsPage() {
                 ))}
               </select>
             </div>
-            <div className="pt-2 flex justify-end"><Button onClick={onCreate} disabled={!name || !domainId}>Create</Button></div>
+            <div className="pt-2 flex justify-end"><Button onClick={onCreate} disabled={!name || !domainId}>Criar</Button></div>
           </motion.div>
         </DialogContent>
       </Dialog>
     </AppShell>
   );
 }
-

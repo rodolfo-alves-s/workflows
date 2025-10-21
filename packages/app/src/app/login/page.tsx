@@ -28,8 +28,8 @@ export default function LoginPage() {
         headers: { 'content-type': 'application/json' },
         body: JSON.stringify({ email, password }),
       });
-      if (!res.ok) throw new Error(`Login failed: ${res.status}`);
-      toast.success('Welcome!');
+      if (!res.ok) throw new Error(`Falha no login: ${res.status}`);
+      toast.success('Login realizado com sucesso');
       const data = (await res.json()) as { token: string };
       localStorage.setItem('token', data.token);
       router.push('/');
@@ -50,13 +50,13 @@ export default function LoginPage() {
           className="w-full max-w-md glass-card border border-border rounded-2xl p-8"
         >
           <div className="mb-6">
-            <h1 className="accent-text text-4xl font-semibold tracking-tight">Welcome back</h1>
-            <p className="mt-1 text-sm text-muted-foreground">Sign in to continue.</p>
+            <h1 className="accent-text text-4xl font-semibold tracking-tight">Bem-vindo de volta</h1>
+            <p className="mt-1 text-sm text-muted-foreground">Entre para continuar.</p>
           </div>
           <form onSubmit={onSubmit} className="space-y-4">
             <div className="space-y-2.5">
               <label className="text-xs font-medium text-muted-foreground" htmlFor="email">
-                Email
+                E-mail
               </label>
               <Input
                 id="email"
@@ -68,7 +68,7 @@ export default function LoginPage() {
             </div>
             <div className="space-y-2.5">
               <label className="text-xs font-medium text-muted-foreground" htmlFor="password">
-                Password
+                Senha
               </label>
               <div className="relative">
                 <Input
@@ -82,7 +82,7 @@ export default function LoginPage() {
                 <button
                   type="button"
                   onClick={() => setShowPassword((s) => !s)}
-                  aria-label={showPassword ? 'Hide password' : 'Show password'}
+                  aria-label={showPassword ? 'Ocultar senha' : 'Mostrar senha'}
                   className="absolute inset-y-0 right-2 my-auto h-6 w-6 text-muted-foreground hover:text-foreground transition"
                 >
                   {showPassword ? (
@@ -120,14 +120,14 @@ export default function LoginPage() {
                 disabled={loading}
                 className="w-full bg-brand text-brand-foreground hover:bg-brand/90"
               >
-                {loading ? 'Signing in...' : 'Sign in'}
+                {loading ? 'Entrando...' : 'Entrar'}
               </Button>
             </motion.div>
           </form>
           <div className="mt-6 flex items-center justify-between text-xs text-muted-foreground">
-            <span>Use your email and password.</span>
+            <span>Use seu e-mail e senha.</span>
             <Link href="/register" className="text-brand hover:underline">
-              Create account
+              Criar conta
             </Link>
           </div>
         </motion.div>
@@ -150,7 +150,7 @@ export default function LoginPage() {
           </motion.div>
         </div>
       </div>
-      <LoaderOverlay show={loading} label="Signing in..." />
+      <LoaderOverlay show={loading} label="Entrando..." />
     </main>
   );
 }

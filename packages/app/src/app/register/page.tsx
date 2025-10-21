@@ -57,20 +57,20 @@ export default function RegisterPage() {
           className="w-full max-w-md glass-card border border-border rounded-2xl p-8"
         >
           <div className="mb-6">
-            <h1 className="accent-text text-4xl font-semibold tracking-tight">Create your account</h1>
-            <p className="mt-1 text-sm text-muted-foreground">You were invited to join an organization.</p>
+            <h1 className="accent-text text-4xl font-semibold tracking-tight">Crie sua conta</h1>
+            <p className="mt-1 text-sm text-muted-foreground">Você foi convidado para entrar em uma organização.</p>
           </div>
           <form onSubmit={onSubmit} className="space-y-4">
             <div className="space-y-2.5">
-              <label className="text-xs font-medium text-muted-foreground" htmlFor="name">Nome</label>
+              <label className="text-xs font-medium text-muted-foreground" htmlFor="name">Nome completo</label>
               <Input id="name" value={name} onChange={(e) => setName(e.target.value)} />
             </div>
             <div className="space-y-2.5">
-              <label className="text-xs font-medium text-muted-foreground" htmlFor="email">Email</label>
+              <label className="text-xs font-medium text-muted-foreground" htmlFor="email">E-mail</label>
               <Input id="email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} required />
             </div>
             <div className="space-y-2.5">
-              <label className="text-xs font-medium text-muted-foreground" htmlFor="password">Password</label>
+              <label className="text-xs font-medium text-muted-foreground" htmlFor="password">Senha</label>
               <Input id="password" type="password" value={password} onChange={(e) => setPassword(e.target.value)} required />
             </div>
             {error ? <p className="text-sm text-red-600">{error}</p> : null}
@@ -80,7 +80,7 @@ export default function RegisterPage() {
               </Button>
             </motion.div>
             {!tenantSecret ? (
-              <p className="text-xs text-red-600">Missing invite secret in the URL. Ask your admin for the invite link.</p>
+              <p className="text-xs text-red-600">Convite inválido. Solicite ao administrador o link de convite.</p>
             ) : null}
           </form>
           <div className="mt-6 text-xs text-muted-foreground text-right">
