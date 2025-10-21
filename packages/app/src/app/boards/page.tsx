@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { motion } from 'framer-motion';
+import Link from 'next/link';
 import { api } from '@/lib/api';
 import { toast } from 'sonner';
 
@@ -48,12 +49,14 @@ export default function BoardsPage() {
       </div>
       <div className="mt-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
         {boards.map((b, i) => (
-          <motion.div key={b.id} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.03 }} className="rounded-xl border border-border/60 bg-card p-4 shadow-sm">
-            <div className="accent-text text-lg font-semibold">{b.name}</div>
-            {b.description ? (
-              <div className="text-sm text-muted-foreground mt-1">{b.description}</div>
-            ) : null}
-          </motion.div>
+          <Link href={`/board/${b.id}`}>
+            <motion.div key={b.id} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.03 }} className="rounded-xl border border-border/60 bg-card p-4 shadow-sm hover:shadow-md transition-shadow">
+              <div className="accent-text text-lg font-semibold">{b.name}</div>
+              {b.description ? (
+                <div className="text-sm text-muted-foreground mt-1">{b.description}</div>
+              ) : null}
+            </motion.div>
+          </Link>
         ))}
         {boards.length === 0 ? (
           <div className="text-muted-foreground text-sm">Nenhum quadro ainda. Crie um.</div>
