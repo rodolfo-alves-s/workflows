@@ -5,13 +5,10 @@ import { AppShell } from '@/components/app-shell';
 import { api } from '@/lib/api';
 import { motion, Reorder } from 'framer-motion';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
 import { toast } from 'sonner';
 import { Pencil, Trash2, Plus } from 'lucide-react';
 import { PhaseModal, BoardMembersModal } from '@/features/board';
 import { ConfirmDialog } from '@/features/shared';
-import { BoardMembersModal } from '@/components/board-members-modal';
-import { ConfirmDialog } from '@/components/confirm-dialog';
 
 type Phase = { id: string; name: string; order: number };
 type Board = { id: string; name: string };
