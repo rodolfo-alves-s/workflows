@@ -33,7 +33,7 @@ export function AvailableFields({
         onChange={(e) => setQ(e.target.value)}
         className="w-full h-9 rounded-md border border-border bg-background px-3 text-sm"
       />
-      <div className="space-y-2 max-h-[50vh] overflow-auto">
+      <div className="space-y-2 overflow-auto">
         {filtered.map((f) => {
           const meta = FIELD_TYPE_MAP[(f.data_type ?? 'text') as FieldKind];
           const Icon = meta?.Icon;
@@ -69,4 +69,3 @@ export function AvailableFields({
     </div>
   );
 }
-

@@ -183,8 +183,8 @@ export function PhaseModal(props: {
                 </div>
               </div>
             ) : (
-              <div className="grid grid-cols-[220px_1fr_320px] gap-4 items-start min-h-[320px]">
-                <div className="rounded-lg border border-border/60 bg-card p-2 space-y-2">
+              <div className="grid grid-cols-[220px_1fr_320px] gap-4 items-start min-h-[320px] h-[calc(90vh-8rem)]">
+              <div className="rounded-lg border border-border/60 bg-card p-2 space-y-2 h-full overflow-auto">
                   <div className="text-xs text-muted-foreground px-2">Tipos de campo</div>
                   {FIELD_TYPES.map((t) => (
                     <button
@@ -197,7 +197,7 @@ export function PhaseModal(props: {
                     </button>
                   ))}
                 </div>
-              <div className="rounded-lg border border-dashed border-border/60 bg-card/40 p-4">
+                <div className="rounded-lg border border-dashed border-border/60 bg-card/40 p-4 h-full overflow-auto">
                 <div className="text-sm font-medium mb-2">Pré-visualização</div>
                 {phaseFields.length === 0 ? (
                   <div className="text-sm text-muted-foreground">
@@ -267,7 +267,7 @@ export function PhaseModal(props: {
                 )}
               </div>
               {/* Available fields column (right) */}
-              <div className="rounded-lg">
+              <div className="rounded-lg h-full overflow-auto">
                 <div className="text-sm font-medium mb-2">Campos disponíveis</div>
                 <AvailableFields
                   items={allFields.filter(f=> !phaseFields.some(p=>p.id===f.id) && !f.visibleInAllPhases)}
