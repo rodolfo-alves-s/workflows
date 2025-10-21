@@ -23,6 +23,11 @@ export default function RegisterPage() {
     setLoading(true);
     setError(null);
     try {
+      // Basic client-side validation for full name: at least two words >=2 chars
+      const parts = name.trim().split(/\s+/).filter(Boolean);
+      if (parts.length < 2 || parts.some((p) => p.length < 2)) {
+        throw new Error('Por favor, informe seu nome completo');
+      }
       const res = await fetch(`${API_URL}/auth/register`, {
         method: "POST",
         headers: { "content-type": "application/json" },
@@ -104,4 +109,3 @@ export default function RegisterPage() {
     </main>
   );
 }
-
