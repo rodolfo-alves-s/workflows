@@ -102,6 +102,32 @@ export class PgService implements OnModuleInit, OnModuleDestroy {
         entry_conditions_json jsonb,
         created_at timestamp not null default now()
       );
+      -- Board fields
+      create table if not exists "BoardField" (
+        id uuid primary key default gen_random_uuid(),
+        board_id uuid references "Board"(id) on delete cascade not null,
+        display_name varchar not null,
+        data_type varchar not null,
+        source_type varchar not null default 'manual',
+        "order" int not null default 0,
+        visible_in_all_phases boolean not null default true,
+        config_json jsonb,
+        created_at timestamp not null default now()
+      );
+      create table if not exists "BoardFieldOption" (
+        id uuid primary key default gen_random_uuid(),
+        field_id uuid references "BoardField"(id) on delete cascade not null,
+        value varchar not null,
+        color varchar,
+        "order" int not null default 0,
+        created_at timestamp not null default now()
+      );
+      create table if not exists "BoardFieldPhaseVisibility" (
+        id uuid primary key default gen_random_uuid(),
+        field_id uuid references "BoardField"(id) on delete cascade not null,
+        phase_id uuid references "Phase"(id) on delete cascade not null,
+        unique (field_id, phase_id)
+      );
     `);
   }
 }

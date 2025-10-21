@@ -4,10 +4,11 @@ import { BoardsService } from './boards.service';
 import { PgService } from '../infrastructure/pg.service';
 import { RedisService } from '../infrastructure/redis.service';
 import { BoardEditorGuard, BoardOwnerGuard, BoardViewerGuard } from './boards.guards';
+import { FieldsController } from './fields.controller';
+import { FieldsService } from './fields.service';
 
 @Module({
-  controllers: [BoardsController],
-  providers: [BoardsService, PgService, RedisService, BoardViewerGuard, BoardEditorGuard, BoardOwnerGuard],
+  controllers: [BoardsController, FieldsController],
+  providers: [BoardsService, FieldsService, PgService, RedisService, BoardViewerGuard, BoardEditorGuard, BoardOwnerGuard],
 })
 export class BoardsModule {}
-
