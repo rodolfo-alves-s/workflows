@@ -9,8 +9,8 @@ export class BoardsController {
 
   @Post()
   async create(@Body() body: CreateBoardDto, @Req() req: any) {
-    const { name, scopeDomainId } = body;
-    return this.service.create(req.user?.tenantId, req.user?.userId, name, scopeDomainId);
+    const { name, scopeDomainId, description } = body;
+    return this.service.create(req.user?.tenantId, req.user?.userId, name, scopeDomainId, description);
   }
 
   @Get()
@@ -27,7 +27,7 @@ export class BoardsController {
   @UseGuards(BoardEditorGuard)
   @Put(':id')
   async update(@Param('id') id: string, @Body() body: UpdateBoardDto) {
-    return this.service.update(id, body.name, body.scopeDomainId);
+    return this.service.update(id, body.name, body.scopeDomainId, body.description ?? null);
   }
 
   @UseGuards(BoardOwnerGuard)
@@ -80,4 +80,3 @@ export class BoardsController {
     return this.service.removePhase(id);
   }
 }
-

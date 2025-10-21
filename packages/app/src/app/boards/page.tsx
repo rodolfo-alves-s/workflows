@@ -8,7 +8,7 @@ import { motion } from 'framer-motion';
 import { api } from '@/lib/api';
 import { toast } from 'sonner';
 
-type Board = { id: string; name: string; scope_domain_id: string };
+type Board = { id: string; name: string; scope_domain_id: string; description?: string | null };
 type Domain = { id: string; display_name: string };
 
 export default function BoardsPage() {
@@ -17,6 +17,7 @@ export default function BoardsPage() {
   const [open, setOpen] = useState(false);
   const [name, setName] = useState('');
   const [domainId, setDomainId] = useState('');
+  const [description, setDescription] = useState('');
 
   const load = async () => {
     try {
@@ -32,8 +33,8 @@ export default function BoardsPage() {
 
   const onCreate = async () => {
     try {
-      await api('/boards', { method: 'POST', body: JSON.stringify({ name, scopeDomainId: domainId }) });
-      setOpen(false); setName(''); setDomainId('');
+      await api('/boards', { method: 'POST', body: JSON.stringify({ name, scopeDomainId: domainId, description: description || undefined }) });
+      setOpen(false); setName(''); setDomainId(''); setDescription('');
       toast.success('Board created');
       await load();
     } catch (e: any) { toast.error(e.message); }
@@ -49,7 +50,9 @@ export default function BoardsPage() {
         {boards.map((b, i) => (
           <motion.div key={b.id} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.03 }} className="rounded-xl border border-border/60 bg-card p-4 shadow-sm">
             <div className="accent-text text-lg font-semibold">{b.name}</div>
-            <div className="text-xs text-muted-foreground mt-1">Domínio: {b.scope_domain_id.slice(0, 8)}</div>
+            {b.description ? (
+              <div className="text-sm text-muted-foreground mt-1">{b.description}</div>
+            ) : null}
           </motion.div>
         ))}
         {boards.length === 0 ? (
@@ -64,6 +67,10 @@ export default function BoardsPage() {
             <div className="space-y-1.5">
               <label className="text-xs text-muted-foreground">Nome</label>
               <Input value={name} onChange={(e) => setName(e.target.value)} />
+            </div>
+            <div className="space-y-1.5">
+              <label className="text-xs text-muted-foreground">Descrição (opcional)</label>
+              <textarea className="h-24 rounded-md border border-border bg-background px-3 py-2 text-sm w-full" value={description} onChange={(e) => setDescription(e.target.value)} />
             </div>
             <div className="space-y-1.5">
               <label className="text-xs text-muted-foreground">Domínio de escopo</label>

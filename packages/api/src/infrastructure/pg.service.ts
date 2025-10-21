@@ -81,8 +81,10 @@ export class PgService implements OnModuleInit, OnModuleDestroy {
         tenant_id uuid references "Tenant"(id) on delete cascade not null,
         name varchar not null,
         scope_domain_id uuid references "Domain"(id) not null,
+        description text,
         created_at timestamp not null default now()
       );
+      alter table if exists "Board" add column if not exists description text;
       create table if not exists "BoardMembership" (
         id uuid primary key default gen_random_uuid(),
         user_id uuid references "User"(id) on delete cascade not null,

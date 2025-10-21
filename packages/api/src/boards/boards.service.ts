@@ -5,35 +5,36 @@ import { PgService } from '../infrastructure/pg.service';
 export class BoardsService {
   constructor(private readonly db: PgService) {}
 
-  async create(tenantId: string, userId: string, name: string, scopeDomainId: string) {
+  async create(tenantId: string, userId: string, name: string, scopeDomainId: string, description?: string) {
     const b = await this.db.query<{ id: string }>(
-      'insert into "Board" (tenant_id, name, scope_domain_id) values ($1,$2,$3) returning id',
-      [tenantId, name, scopeDomainId],
+      'insert into "Board" (tenant_id, name, scope_domain_id, description) values ($1,$2,$3,$4) returning id',
+      [tenantId, name, scopeDomainId, description ?? null],
     );
     const id = b.rows[0]?.id!;
     await this.db.query('insert into "BoardMembership" (user_id, board_id, role) values ($1,$2,$3)', [userId, id, 'owner']);
-    return { id, name, scopeDomainId };
+    return { id, name, scopeDomainId, description: description ?? null };
   }
 
   async listForUser(userId: string) {
     const res = await this.db.query(
-      'select b.id, b.name, b.scope_domain_id from "Board" b join "BoardMembership" m on m.board_id=b.id where m.user_id=$1 order by b.created_at desc',
+      'select b.id, b.name, b.scope_domain_id, b.description from "Board" b join "BoardMembership" m on m.board_id=b.id where m.user_id=$1 order by b.created_at desc',
       [userId],
     );
     return res.rows;
   }
 
-  async get(id: string): Promise<{ id: string; name: string; scope_domain_id: string }> {
-    const res = await this.db.query<{ id: string; name: string; scope_domain_id: string }>('select id, name, scope_domain_id from "Board" where id=$1', [id]);
+  async get(id: string): Promise<{ id: string; name: string; scope_domain_id: string; description: string | null }> {
+    const res = await this.db.query<{ id: string; name: string; scope_domain_id: string; description: string | null }>('select id, name, scope_domain_id, description from "Board" where id=$1', [id]);
     if (res.rows.length === 0) throw new NotFoundException('Board not found');
     return res.rows[0]!;
   }
 
-  async update(id: string, name?: string, scopeDomainId?: string) {
+  async update(id: string, name?: string, scopeDomainId?: string, description?: string | null) {
     const curr = await this.get(id);
     const n = name ?? curr.name;
     const s = scopeDomainId ?? curr.scope_domain_id;
-    const r = await this.db.query<{ id: string; name: string; scope_domain_id: string }>('update "Board" set name=$1, scope_domain_id=$2 where id=$3 returning id, name, scope_domain_id', [n, s, id]);
+    const d = description !== undefined ? description : curr.description;
+    const r = await this.db.query<{ id: string; name: string; scope_domain_id: string; description: string | null }>('update "Board" set name=$1, scope_domain_id=$2, description=$3 where id=$4 returning id, name, scope_domain_id, description', [n, s, d, id]);
     return r.rows[0]!;
   }
 
