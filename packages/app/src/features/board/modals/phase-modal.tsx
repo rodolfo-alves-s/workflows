@@ -9,6 +9,9 @@ import { api } from '@/lib/api';
 import { FieldCreateModal } from '@/features/board';
 import { FieldsPreview } from '@/features/board/components/fields-preview';
 import { Phase, BoardFieldOption, BoardFieldPreview } from '@/features/board/types';
+import { AvailableFields } from '@/features/board/components/available-fields';
+import { ManageVisibilityModal } from '@/features/board/modals/manage-visibility-modal';
+import { FieldRemoveModal } from '@/features/board/modals/field-remove-modal';
 
 export function PhaseModal(props: {
   boardId: string;
@@ -27,6 +30,13 @@ export function PhaseModal(props: {
   const [fieldModalOpen, setFieldModalOpen] = useState(false);
   const [fieldType, setFieldType] = useState<FieldKind>('text');
   const [lastPersistedOrder, setLastPersistedOrder] = useState<string[]>([]);
+  const [allFields, setAllFields] = useState<BoardFieldPreview[]>([]);
+  const [manageOpen, setManageOpen] = useState(false);
+  const [manageFieldId, setManageFieldId] = useState<string | null>(null);
+  const [allPhases, setAllPhases] = useState<Phase[]>([]);
+  const [manageSelected, setManageSelected] = useState<string[]>([]);
+  const [removeOpen, setRemoveOpen] = useState(false);
+  const [removeField, setRemoveField] = useState<{ id: string; visibilityId?: string } | null>(null);
 
   useEffect(() => {
     setCurrentPhase(phase);
@@ -55,6 +65,10 @@ export function PhaseModal(props: {
         }>
       >(`/boards/${boardId}/fields`);
       const visible: BoardFieldPreview[] = [];
+      const all: BoardFieldPreview[] = [];
+      for (const f of fields) {
+        all.push({ id: f.id, display_name: f.display_name, data_type: f.data_type, description: f.config_json?.description, visibleInAllPhases: f.visible_in_all_phases });
+      }
       for (const f of fields) {
         if (f.visible_in_all_phases) {
           const entry: BoardFieldPreview = {
@@ -62,6 +76,7 @@ export function PhaseModal(props: {
             display_name: f.display_name,
             data_type: f.data_type,
             description: f.config_json?.description,
+            visibleInAllPhases: true,
           };
           if (f.data_type === 'select')
             entry.options = await api<BoardFieldOption[]>(
@@ -78,6 +93,8 @@ export function PhaseModal(props: {
               display_name: f.display_name,
               data_type: f.data_type,
               description: f.config_json?.description,
+              visibleInAllPhases: false,
+              visibilityId: vis.find(v=>v.phase_id===phaseId)?.id,
             };
             if (f.data_type === 'select')
               entry.options = await api<BoardFieldOption[]>(
@@ -89,6 +106,8 @@ export function PhaseModal(props: {
       }
       setPhaseFields(visible);
       setLastPersistedOrder(visible.map((v) => v.id));
+      setAllFields(all);
+      setAllPhases(await api<Phase[]>(`/boards/${boardId}/phases`) as any);
     } catch {}
   };
 
@@ -164,7 +183,7 @@ export function PhaseModal(props: {
                 </div>
               </div>
             ) : (
-              <div className="grid grid-cols-[220px_1fr] gap-4 min-h-[320px]">
+              <div className="grid grid-cols-[220px_1fr_320px] gap-4 items-start min-h-[320px]">
                 <div className="rounded-lg border border-border/60 bg-card p-2 space-y-2">
                   <div className="text-xs text-muted-foreground px-2">Tipos de campo</div>
                   {FIELD_TYPES.map((t) => (
@@ -178,19 +197,86 @@ export function PhaseModal(props: {
                     </button>
                   ))}
                 </div>
-                <div className="rounded-lg border border-dashed border-border/60 bg-card/40 p-4">
-                  <div className="text-sm font-medium mb-2">Pré-visualização</div>
-                  {phaseFields.length === 0 ? (
-                    <div className="text-sm text-muted-foreground">
-                      Nenhum campo nesta fase. Escolha um tipo na esquerda para criar.
+              <div className="rounded-lg border border-dashed border-border/60 bg-card/40 p-4">
+                <div className="text-sm font-medium mb-2">Pré-visualização</div>
+                {phaseFields.length === 0 ? (
+                  <div className="text-sm text-muted-foreground">
+                    Nenhum campo nesta fase. Escolha um tipo na esquerda para criar.
+                  </div>
+                ) : (
+                    <div onDragOver={(e)=>e.preventDefault()} onDrop={async (e)=>{ e.preventDefault(); const id=e.dataTransfer.getData('text/plain'); if(id){ await api(`/boards/${boardId}/fields/${id}/visibility/${currentPhase?.id}`, { method:'POST' }); await loadPhaseFields(currentPhase!.id);} }}>
+                      <FieldsPreview
+                        items={phaseFields}
+                        onReorder={(next) => setPhaseFields(next)}
+                        onRemove={async (id)=>{
+                          const f = phaseFields.find(x=>x.id===id);
+                          if(!f || !currentPhase) return;
+                          try {
+                            // Se o campo está marcado como "todas as fases",
+                            // interpretamos Remover como: retirar SOMENTE desta fase.
+                            // Para isso, desmarcamos o flag global e criamos visibilidade
+                            // específica para todas as outras fases.
+                            if (f.visibleInAllPhases) {
+                              await api(`/boards/${boardId}/fields/${id}`, { method:'PUT', body: JSON.stringify({ visibleInAllPhases: false }) });
+                              // cria vínculos para todas as fases, exceto a atual
+                              const phasesToKeep = allPhases.filter(p=>p.id !== currentPhase.id);
+                              for (const p of phasesToKeep) {
+                                await api(`/boards/${boardId}/fields/${id}/visibility/${p.id}`, { method:'POST' }).catch(()=>{});
+                              }
+                              await loadPhaseFields(currentPhase.id);
+                              return;
+                            }
+
+                            const vis = await api<Array<{ id:string; phase_id:string }>>(`/boards/${boardId}/fields/${id}/visibility`).catch(()=>[]);
+                            const currentVis = vis.find(v=>v.phase_id === currentPhase.id);
+
+                            if (vis.length > 1) {
+                              // Em múltiplas fases: remover só desta fase
+                              if (currentVis) {
+                                await api(`/boards/${boardId}/fields/${id}/visibility/${currentVis.id}`, { method:'DELETE' });
+                                await loadPhaseFields(currentPhase.id);
+                              }
+                              return;
+                            }
+
+                            // Única fase: confirmar excluir campo ou remover desta fase
+                            setRemoveField({ id, visibilityId: currentVis?.id ?? f.visibilityId });
+                            setRemoveOpen(true);
+                          } catch {
+                            // fallback: tentar pelo visibilityId obtido no carregamento (caso de múltiplas fases)
+                            if(f.visibilityId){ await api(`/boards/${boardId}/fields/${id}/visibility/${f.visibilityId}`, { method:'DELETE' }); await loadPhaseFields(currentPhase.id); }
+                          }
+                        }}
+                        onToggleAll={async (id, next)=>{ await api(`/boards/${boardId}/fields/${id}`, { method:'PUT', body: JSON.stringify({ visibleInAllPhases: next }) }); await loadPhaseFields(currentPhase!.id); }}
+                        onManage={async (id)=>{
+                          setManageFieldId(id);
+                          // Precarrega visibilidades do campo para pré-selecionar
+                          try {
+                            const field = phaseFields.find(f=>f.id===id);
+                            if (field?.visibleInAllPhases) {
+                              setManageSelected(allPhases.map(p=>p.id));
+                            } else {
+                              const vis = await api<Array<{ id: string; phase_id: string }>>(`/boards/${boardId}/fields/${id}/visibility`).catch(()=>[]);
+                              setManageSelected(vis.map(v=>v.phase_id));
+                            }
+                          } catch { setManageSelected([]); }
+                          setManageOpen(true);
+                        } }
+                      />
                     </div>
-                  ) : (
-                    <FieldsPreview items={phaseFields} onReorder={(next) => setPhaseFields(next)} />
-                  )}
-                </div>
+                )}
               </div>
-            )}
-          </div>
+              {/* Available fields column (right) */}
+              <div className="rounded-lg">
+                <div className="text-sm font-medium mb-2">Campos disponíveis</div>
+                <AvailableFields
+                  items={allFields.filter(f=> !phaseFields.some(p=>p.id===f.id) && !f.visibleInAllPhases)}
+                  onAdd={async (id)=>{ await api(`/boards/${boardId}/fields/${id}/visibility/${currentPhase?.id}`, { method:'POST' }); await loadPhaseFields(currentPhase!.id);} }
+                />
+              </div>
+            </div>
+          )}
+        </div>
 
           <FieldCreateModal
             open={fieldModalOpen}
@@ -203,14 +289,37 @@ export function PhaseModal(props: {
             }}
           />
         </DialogContent>
-      </Dialog>
-      <OrderPersist
-        boardId={boardId}
-        items={phaseFields}
-        last={lastPersistedOrder}
-        onPersisted={setLastPersistedOrder}
-      />
-    </>
+    </Dialog>
+    <OrderPersist
+      boardId={boardId}
+      items={phaseFields}
+      last={lastPersistedOrder}
+      onPersisted={setLastPersistedOrder}
+    />
+    <ManageVisibilityModal
+      open={manageOpen}
+      onOpenChange={setManageOpen}
+      phases={allPhases}
+      selectedPhaseIds={manageSelected}
+      onSave={async (ids)=>{
+        if(!manageFieldId) return;
+        const current = await api<Array<{id:string; phase_id:string}>>(`/boards/${boardId}/fields/${manageFieldId}/visibility`).catch(()=>[]);
+        const curIds = new Set(current.map(v=>v.phase_id));
+        const target = new Set(ids);
+        // adds
+        for(const pid of ids){ if(!curIds.has(pid)){ await api(`/boards/${boardId}/fields/${manageFieldId}/visibility/${pid}`, { method:'POST' }); } }
+        // deletes
+        for(const v of current){ if(!target.has(v.phase_id)){ await api(`/boards/${boardId}/fields/${manageFieldId}/visibility/${v.id}`, { method:'DELETE' }); } }
+        if(currentPhase) await loadPhaseFields(currentPhase.id);
+      }}
+    />
+    <FieldRemoveModal
+      open={removeOpen}
+      onOpenChange={setRemoveOpen}
+      onDeleteField={async ()=>{ if(!removeField) return; await api(`/boards/${boardId}/fields/${removeField.id}`, { method:'DELETE' }); if(currentPhase) await loadPhaseFields(currentPhase.id); setRemoveOpen(false); setRemoveField(null); }}
+      onRemoveFromPhase={async ()=>{ if(!removeField?.visibilityId) return; await api(`/boards/${boardId}/fields/${removeField.id}/visibility/${removeField.visibilityId}`, { method:'DELETE' }); if(currentPhase) await loadPhaseFields(currentPhase.id); setRemoveOpen(false); setRemoveField(null); }}
+    />
+  </>
   );
 }
 
