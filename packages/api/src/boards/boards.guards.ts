@@ -8,7 +8,7 @@ export class BoardViewerGuard implements CanActivate {
   async canActivate(ctx: ExecutionContext): Promise<boolean> {
     const req = ctx.switchToHttp().getRequest();
     const user = req.user as { userId: string } | undefined;
-    const boardId = req.params?.id || req.params?.boardId;
+    const boardId = req.params?.boardId || req.params?.id;
     if (!user?.userId || !boardId) throw new ForbiddenException('Invalid');
     const cacheKey = `bm:${user.userId}:${boardId}`;
     const cached = await this.redis.get(cacheKey);
@@ -26,7 +26,7 @@ export class BoardEditorGuard implements CanActivate {
   async canActivate(ctx: ExecutionContext): Promise<boolean> {
     const req = ctx.switchToHttp().getRequest();
     const user = req.user as { userId: string } | undefined;
-    const boardId = req.params?.id || req.params?.boardId;
+    const boardId = req.params?.boardId || req.params?.id;
     if (!user?.userId || !boardId) throw new ForbiddenException('Invalid');
     const cacheKey = `bme:${user.userId}:${boardId}`;
     const cached = await this.redis.get(cacheKey);
@@ -45,7 +45,7 @@ export class BoardOwnerGuard implements CanActivate {
   async canActivate(ctx: ExecutionContext): Promise<boolean> {
     const req = ctx.switchToHttp().getRequest();
     const user = req.user as { userId: string } | undefined;
-    const boardId = req.params?.id || req.params?.boardId;
+    const boardId = req.params?.boardId || req.params?.id;
     if (!user?.userId || !boardId) throw new ForbiddenException('Invalid');
     const cacheKey = `bmo:${user.userId}:${boardId}`;
     const cached = await this.redis.get(cacheKey);
@@ -57,4 +57,3 @@ export class BoardOwnerGuard implements CanActivate {
     return true;
   }
 }
-
