@@ -1,20 +1,16 @@
 import { Controller, Get } from '@nestjs/common';
 import { RedisService } from './infrastructure/redis.service';
-import { Client } from 'pg';
+import { PgService } from './infrastructure/pg.service';
 
 @Controller('health')
 export class HealthController {
-  constructor(private readonly redis: RedisService) {}
+  constructor(private readonly redis: RedisService, private readonly pg: PgService) {}
 
   @Get()
   async getHealth(): Promise<{ ok: boolean; db: string; cache: string } | { ok: false; error: string }> {
     try {
-      // DB check with pg
-      const dbUrl = process.env.DATABASE_URL ?? 'postgresql://workflows:workflows@localhost:5432/workflows?schema=public';
-      const client = new Client({ connectionString: dbUrl });
-      await client.connect();
-      await client.query('SELECT 1');
-      await client.end();
+      // DB check using shared PgService pool
+      await this.pg.query('SELECT 1');
 
       // Cache check
       const pong = await this.redis.ping();
