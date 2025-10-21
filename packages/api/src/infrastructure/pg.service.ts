@@ -56,6 +56,17 @@ export class PgService implements OnModuleInit, OnModuleDestroy {
         created_at timestamp not null default now(),
         unique (tenant_id, data_name)
       );
+      create table if not exists "Property" (
+        id uuid primary key default gen_random_uuid(),
+        domain_id uuid references "Domain"(id) on delete cascade not null,
+        display_name varchar not null,
+        data_name varchar not null,
+        data_type varchar not null,
+        reference_target_domain_id uuid references "Domain"(id),
+        reference_target_property_id uuid references "Property"(id),
+        created_at timestamp not null default now(),
+        unique (domain_id, data_name)
+      );
     `);
   }
 }

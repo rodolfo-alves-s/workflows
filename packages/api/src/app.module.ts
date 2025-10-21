@@ -5,9 +5,10 @@ import { RedisService } from './infrastructure/redis.service';
 import { PgService } from './infrastructure/pg.service';
 import { AuthModule } from './auth/auth.module';
 import { DomainModule } from './domain/domain.module';
+import { PropertyModule } from './property/property.module';
 
 @Module({
-  imports: [AuthModule, DomainModule],
+  imports: [AuthModule, DomainModule, PropertyModule],
   controllers: [AppController, HealthController],
   providers: [RedisService, PgService],
 })
