@@ -22,4 +22,4 @@ COPY packages/app/package.json ./packages/app/package.json
 RUN pnpm -C packages/app install --prod
 ENV PORT=3002
 EXPOSE 3002
-CMD ["pnpm","-w","-F","@workflows/app","start"]
+CMD ["sh","-lc","cd packages/app && pnpm start"]
