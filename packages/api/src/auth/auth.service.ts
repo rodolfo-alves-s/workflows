@@ -42,7 +42,7 @@ export class AuthService {
       [email],
     );
     if (existing.rows.length === 0) throw new Error('Invalid credentials');
-    const row = existing.rows[0];
+    const row = existing.rows[0]!;
     if (!row.password_hash) throw new Error('Password not set for user');
     const ok = await bcrypt.compare(password, row.password_hash);
     if (!ok) throw new Error('Invalid credentials');
