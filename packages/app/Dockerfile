@@ -7,10 +7,10 @@ WORKDIR /app
 COPY package.json pnpm-workspace.yaml pnpm-lock.yaml .npmrc* ./
 COPY packages ./packages
 COPY tsconfig.base.json ./
-RUN pnpm -w install --frozen-lockfile
+RUN pnpm -w install --frozen-lockfile && pnpm -C packages/app install --frozen-lockfile
 
 FROM deps AS build
-RUN sh -lc "cd packages/app && pnpm --package=next@15.5.6 dlx next build --turbopack"
+RUN pnpm -C packages/app run build
 
 FROM base AS runner
 WORKDIR /app

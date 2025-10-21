@@ -7,13 +7,13 @@ WORKDIR /app
 COPY package.json pnpm-workspace.yaml pnpm-lock.yaml .npmrc* ./
 COPY packages ./packages
 COPY tsconfig.base.json ./
-RUN pnpm -w install --frozen-lockfile
+RUN pnpm -w install --frozen-lockfile && pnpm -C packages/api install --frozen-lockfile
 
 FROM deps AS build
 ARG DATABASE_URL=postgresql://workflows:workflows@db:5432/workflows?schema=public
 ENV DATABASE_URL=$DATABASE_URL
 RUN pnpm -w -F @workflows/shared prisma:compose && pnpm dlx prisma generate --schema packages/shared/prisma/schema.prisma
-RUN pnpm --package=typescript dlx tsc -p packages/api/tsconfig.json
+RUN pnpm -C packages/api run build
 
 FROM base AS runner
 WORKDIR /app

@@ -7,10 +7,10 @@ WORKDIR /app
 COPY package.json pnpm-workspace.yaml pnpm-lock.yaml .npmrc* ./
 COPY packages ./packages
 COPY tsconfig.base.json ./
-RUN pnpm -w install --frozen-lockfile
+RUN pnpm -w install --frozen-lockfile && pnpm -C packages/workers install --frozen-lockfile
 
 FROM deps AS build
-RUN pnpm --package=typescript dlx tsc -p packages/workers/tsconfig.json
+RUN pnpm -C packages/workers run build
 
 FROM base AS runner
 WORKDIR /app
