@@ -5,7 +5,7 @@ RUN corepack enable
 
 FROM base AS deps
 WORKDIR /app
-COPY package.json pnpm-workspace.yaml .npmrc* ./
+COPY package.json pnpm-workspace.yaml pnpm-lock.yaml .npmrc* ./
 COPY packages ./packages
 COPY tsconfig.base.json ./
 RUN pnpm -w install --frozen-lockfile
@@ -23,4 +23,3 @@ COPY --from=build /app/packages/api/dist ./packages/api/dist
 ENV PORT=3000
 EXPOSE 3000
 CMD ["node", "packages/api/dist/main.js"]
-

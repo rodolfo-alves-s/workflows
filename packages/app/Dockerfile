@@ -5,7 +5,7 @@ RUN corepack enable
 
 FROM base AS deps
 WORKDIR /app
-COPY package.json pnpm-workspace.yaml .npmrc* ./
+COPY package.json pnpm-workspace.yaml pnpm-lock.yaml .npmrc* ./
 COPY packages ./packages
 COPY tsconfig.base.json ./
 RUN pnpm -w install --frozen-lockfile
@@ -21,4 +21,3 @@ COPY packages/app/public ./packages/app/public
 ENV PORT=3002
 EXPOSE 3002
 CMD ["pnpm","-w","-F","@workflows/app","start"]
-
