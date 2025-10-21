@@ -1,4 +1,4 @@
-import { Hash, ListChecks, ToggleLeft, TextInitial } from 'lucide-react';
+import { Hash, SquareMousePointer, ToggleLeft, TextInitial } from 'lucide-react';
 
 export type FieldKind = 'text' | 'number' | 'select' | 'boolean';
 
@@ -12,7 +12,12 @@ export type FieldTypeDef = {
 export const FIELD_TYPES: FieldTypeDef[] = [
   { type: 'text', label: 'Texto', description: 'Campo de texto curto', Icon: TextInitial },
   { type: 'number', label: 'Numérico', description: 'Números e valores', Icon: Hash },
-  { type: 'select', label: 'Seleção única', description: 'Escolha uma opção', Icon: ListChecks },
+  {
+    type: 'select',
+    label: 'Seleção única',
+    description: 'Escolha uma opção',
+    Icon: SquareMousePointer,
+  },
   { type: 'boolean', label: 'Sim/Não', description: 'Resposta binária', Icon: ToggleLeft },
 ];
 

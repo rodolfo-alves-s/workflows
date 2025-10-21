@@ -8,7 +8,8 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { toast } from 'sonner';
 import { Pencil, Trash2, Plus } from 'lucide-react';
-import { PhaseModal } from '@/components/phase-modal';
+import { PhaseModal, BoardMembersModal } from '@/features/board';
+import { ConfirmDialog } from '@/features/shared';
 import { BoardMembersModal } from '@/components/board-members-modal';
 import { ConfirmDialog } from '@/components/confirm-dialog';
 
@@ -24,19 +25,12 @@ export default function BoardViewPage() {
   const [loading, setLoading] = useState(true);
 
   // Modals & form state
-  
-  
+
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [phaseName, setPhaseName] = useState('');
   const [phaseOrder, setPhaseOrder] = useState<number>(0);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [settingsOpen, setSettingsOpen] = useState(false);
-  const [allUsers, setAllUsers] = useState<Array<{ id: string; email: string; name?: string }>>([]);
-  const [members, setMembers] = useState<
-    Array<{ id: string; user_id: string; role: 'owner' | 'editor' | 'viewer' }>
-  >([]);
-  const [selectedUserIds, setSelectedUserIds] = useState<string[]>([]);
-  const [newRole, setNewRole] = useState<'owner' | 'editor' | 'viewer'>('viewer');
   // Fields builder state
   const [phaseModalOpen, setPhaseModalOpen] = useState(false);
   const [phaseModalMode, setPhaseModalMode] = useState<'create' | 'edit'>('edit');
@@ -56,7 +50,12 @@ export default function BoardViewPage() {
     })();
   }, [boardId]);
 
-  const openCreate = () => { setPhaseModalMode('create'); setPhaseModalOpen(true); setPhaseName(''); setPhaseOrder(phases.length); };
+  const openCreate = () => {
+    setPhaseModalMode('create');
+    setPhaseModalOpen(true);
+    setPhaseName('');
+    setPhaseOrder(phases.length);
+  };
 
   const openEdit = (ph: Phase) => {
     setSelectedId(ph.id);
@@ -78,23 +77,6 @@ export default function BoardViewPage() {
     setOriginalOrder(sorted.map((x: Phase) => x.id));
   };
 
-  
-
-  const savePhase = async () => {
-    if (!selectedId) return;
-    try {
-      await api(`/boards/${boardId}/phases/${selectedId}`, {
-        method: 'PUT',
-        body: JSON.stringify({ name: phaseName, order: Number(phaseOrder) }),
-      });
-      toast.success('Fase atualizada');
-      setEditOpen(false);
-      await reloadPhases();
-    } catch (e: any) {
-      toast.error(e.message);
-    }
-  };
-
   const removePhase = async () => {
     if (!selectedId) return;
     try {
@@ -108,57 +90,8 @@ export default function BoardViewPage() {
   };
 
   // Settings modal helpers
-  const openSettings = async () => { setSettingsOpen(true); };
-
-  const addMembers = async () => {
-    try {
-      await Promise.all(
-        selectedUserIds.map((uid) =>
-          api(`/boards/${boardId}/members`, {
-            method: 'POST',
-            body: JSON.stringify({ userId: uid, role: newRole }),
-          }),
-        ),
-      );
-      toast.success('Membros adicionados');
-      setSelectedUserIds([]);
-      const mem = await api<
-        Array<{ id: string; user_id: string; role: 'owner' | 'editor' | 'viewer' }>
-      >(`/boards/${boardId}/members`);
-      setMembers(mem as any);
-    } catch (e: any) {
-      toast.error(e.message);
-    }
-  };
-
-  const changeRole = async (membershipId: string, role: 'owner' | 'editor' | 'viewer') => {
-    try {
-      await api(`/boards/${boardId}/members/${membershipId}`, {
-        method: 'PUT',
-        body: JSON.stringify({ role }),
-      });
-      toast.success('Papel atualizado');
-      const mem = await api<
-        Array<{ id: string; user_id: string; role: 'owner' | 'editor' | 'viewer' }>
-      >(`/boards/${boardId}/members`);
-      setMembers(mem as any);
-    } catch (e: any) {
-      toast.error(e.message);
-    }
-  };
-
-  const removeMember = async (membershipId: string) => {
-    if (!confirm('Remover este membro do quadro?')) return;
-    try {
-      await api(`/boards/${boardId}/members/${membershipId}`, { method: 'DELETE' });
-      const mem = await api<
-        Array<{ id: string; user_id: string; role: 'owner' | 'editor' | 'viewer' }>
-      >(`/boards/${boardId}/members`);
-      setMembers(mem as any);
-      toast.success('Membro removido');
-    } catch (e: any) {
-      toast.error(e.message);
-    }
+  const openSettings = async () => {
+    setSettingsOpen(true);
   };
 
   return (
@@ -245,7 +178,6 @@ export default function BoardViewPage() {
       />
 
       {/* Modal Criar */}
-      
 
       {/* Phase create/edit modal (refactor) */}
       <PhaseModal
@@ -262,10 +194,20 @@ export default function BoardViewPage() {
       />
 
       {/* Modal Configurações (Membros) */}
-      <BoardMembersModal boardId={boardId as string} open={settingsOpen} onOpenChange={setSettingsOpen} />
+      <BoardMembersModal
+        boardId={boardId as string}
+        open={settingsOpen}
+        onOpenChange={setSettingsOpen}
+      />
 
       {/* Modal Remover */}
-      <ConfirmDialog open={deleteOpen} onOpenChange={setDeleteOpen} title="Remover fase" description="Tem certeza que deseja remover esta fase? Essa ação não pode ser desfeita." onConfirm={removePhase} />
+      <ConfirmDialog
+        open={deleteOpen}
+        onOpenChange={setDeleteOpen}
+        title="Remover fase"
+        description="Tem certeza que deseja remover esta fase? Essa ação não pode ser desfeita."
+        onConfirm={removePhase}
+      />
     </AppShell>
   );
 }
