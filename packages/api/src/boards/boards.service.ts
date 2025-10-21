@@ -23,18 +23,18 @@ export class BoardsService {
     return res.rows;
   }
 
-  async get(id: string) {
-    const res = await this.db.query('select id, name, scope_domain_id from "Board" where id=$1', [id]);
+  async get(id: string): Promise<{ id: string; name: string; scope_domain_id: string }> {
+    const res = await this.db.query<{ id: string; name: string; scope_domain_id: string }>('select id, name, scope_domain_id from "Board" where id=$1', [id]);
     if (res.rows.length === 0) throw new NotFoundException('Board not found');
-    return res.rows[0];
+    return res.rows[0]!;
   }
 
   async update(id: string, name?: string, scopeDomainId?: string) {
     const curr = await this.get(id);
     const n = name ?? curr.name;
     const s = scopeDomainId ?? curr.scope_domain_id;
-    const r = await this.db.query('update "Board" set name=$1, scope_domain_id=$2 where id=$3 returning id, name, scope_domain_id', [n, s, id]);
-    return r.rows[0];
+    const r = await this.db.query<{ id: string; name: string; scope_domain_id: string }>('update "Board" set name=$1, scope_domain_id=$2 where id=$3 returning id, name, scope_domain_id', [n, s, id]);
+    return r.rows[0]!;
   }
 
   async remove(id: string) {
@@ -69,21 +69,21 @@ export class BoardsService {
     return r.rows;
   }
   async createPhase(boardId: string, name: string, order = 0, movementPolicy = 'free', entry?: any) {
-    const r = await this.db.query(
+    const r = await this.db.query<{ id: string; name: string; order: number; movementpolicy: string; entry_conditions_json: any }>(
       'insert into "Phase" (board_id, name, "order", movementPolicy, entry_conditions_json) values ($1,$2,$3,$4,$5) returning id, name, "order", movementPolicy, entry_conditions_json',
       [boardId, name, order, movementPolicy, entry ?? null],
     );
-    return r.rows[0];
+    return r.rows[0]!;
   }
   async updatePhase(id: string, name?: string, order?: number, movementPolicy?: string, entry?: any) {
-    const curr = await this.db.query('select id, name, "order", movementPolicy, entry_conditions_json from "Phase" where id=$1', [id]);
+    const curr = await this.db.query<{ id: string; name: string; order: number; movementpolicy: string; entry_conditions_json: any }>('select id, name, "order", movementPolicy, entry_conditions_json from "Phase" where id=$1', [id]);
     if (curr.rows.length === 0) throw new NotFoundException('Phase not found');
-    const c = curr.rows[0];
-    const r = await this.db.query(
+    const c = curr.rows[0]!;
+    const r = await this.db.query<{ id: string; name: string; order: number; movementpolicy: string; entry_conditions_json: any }>(
       'update "Phase" set name=$1, "order"=$2, movementPolicy=$3, entry_conditions_json=$4 where id=$5 returning id, name, "order", movementPolicy, entry_conditions_json',
       [name ?? c.name, order ?? c.order, movementPolicy ?? c.movementpolicy, entry ?? c.entry_conditions_json, id],
     );
-    return r.rows[0];
+    return r.rows[0]!;
   }
   async removePhase(id: string) {
     const r = await this.db.query('delete from "Phase" where id=$1', [id]);
@@ -91,4 +91,3 @@ export class BoardsService {
     return { ok: true };
   }
 }
-
