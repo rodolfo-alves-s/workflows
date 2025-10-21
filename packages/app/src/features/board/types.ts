@@ -4,10 +4,10 @@ export type BoardFieldPreview = {
   id: string;
   display_name: string;
   data_type?: string;
+  description?: string;
   options?: BoardFieldOption[];
 };
 export type UserRef = { id: string; email: string; name?: string };
 export type Member = { id: string; user_id: string; role: 'owner'|'editor'|'viewer' };
 export type DomainRef = { id: string; display_name: string };
 export type PropertyRef = { id: string; display_name: string };
-

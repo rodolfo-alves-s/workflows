@@ -1,2 +1,1 @@
-export { ConfirmDialog } from '../../components/confirm-dialog';
-
+export { ConfirmDialog } from './confirm-dialog';
