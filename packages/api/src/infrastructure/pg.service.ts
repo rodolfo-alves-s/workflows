@@ -38,6 +38,16 @@ export class PgService implements OnModuleInit, OnModuleDestroy {
         organization_role varchar not null default 'member',
         created_at timestamp not null default now()
       );
+      -- Admin epoch tables (subset)
+      create table if not exists "Domain" (
+        id uuid primary key default gen_random_uuid(),
+        tenant_id uuid references "Tenant"(id) not null,
+        display_name varchar not null,
+        data_name varchar not null,
+        primary_key_property_id uuid,
+        created_at timestamp not null default now(),
+        unique (tenant_id, data_name)
+      );
     `);
   }
 }
