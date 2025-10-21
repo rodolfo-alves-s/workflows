@@ -12,14 +12,17 @@ RUN pnpm -w install --frozen-lockfile && pnpm -C packages/api install --frozen-l
 FROM deps AS build
 ARG DATABASE_URL=postgresql://workflows:workflows@db:5432/workflows?schema=public
 ENV DATABASE_URL=$DATABASE_URL
-RUN pnpm -w -F @workflows/shared prisma:compose && pnpm dlx prisma generate --schema packages/shared/prisma/schema.prisma
+RUN pnpm -C packages/shared run prisma:compose && pnpm -C packages/shared exec prisma generate --schema prisma/schema.prisma
 RUN pnpm -C packages/api run build
 
 FROM base AS runner
 WORKDIR /app
 ENV NODE_ENV=production
+ENV NODE_PATH=/app/node_modules
 COPY --from=deps /app/node_modules ./node_modules
+COPY package.json pnpm-workspace.yaml ./
 COPY --from=build /app/packages/api/dist ./packages/api/dist
+RUN pnpm -C packages/api install --prod
 ENV PORT=3000
 EXPOSE 3000
 CMD ["node", "packages/api/dist/main.js"]
