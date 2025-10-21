@@ -8,6 +8,14 @@ import bcrypt from 'bcryptjs';
 export class AuthService {
   constructor(private readonly db: PgService) {}
 
+  async getTenantBySecret(secret: string): Promise<{ id: string; name: string } | null> {
+    const t = await this.db.query<{ id: string; name: string }>(
+      'select id, name from "Tenant" where signup_secret = $1 limit 1',
+      [secret],
+    );
+    return t.rows[0] ?? null;
+  }
+
   async register(dto: RegisterDto): Promise<{ token: string }> {
     const { tenantSecret, email, name, password } = dto;
     const t = await this.db.query<{ id: string }>(

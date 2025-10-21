@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Post, Req, UseGuards } from '@nestjs/common';
+import { Body, Controller, Get, Param, Post, Req, UseGuards, NotFoundException } from '@nestjs/common';
 import { AuthService } from './auth.service';
 import { LoginSchema, RegisterSchema } from './auth.dto';
 import { Public } from './public.decorator';
@@ -26,5 +26,13 @@ export class AuthController {
   @Get('me')
   async me(@Req() req: any): Promise<any> {
     return req.user ?? {};
+  }
+
+  @Public()
+  @Get('tenant/by-secret/:secret')
+  async tenantBySecret(@Param('secret') secret: string) {
+    const t = await this.auth.getTenantBySecret(secret);
+    if (!t) throw new NotFoundException();
+    return { id: t.id, name: t.name };
   }
 }
