@@ -12,8 +12,8 @@ RUN pnpm -w install --frozen-lockfile
 FROM deps AS build
 ARG DATABASE_URL=postgresql://workflows:workflows@db:5432/workflows?schema=public
 ENV DATABASE_URL=$DATABASE_URL
-RUN pnpm -w -F @workflows/shared prisma:compose && pnpm -w -F @workflows/shared prisma:generate
-RUN pnpm dlx -y typescript tsc -p packages/api/tsconfig.json
+RUN pnpm -w -F @workflows/shared prisma:compose && pnpm dlx prisma generate --schema packages/shared/prisma/schema.prisma
+RUN pnpm --package=typescript dlx tsc -p packages/api/tsconfig.json
 
 FROM base AS runner
 WORKDIR /app
