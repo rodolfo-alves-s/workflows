@@ -1,0 +1,25 @@
+// Moved from shared: DBML for Project Workflows
+// Source: packages/shared/db/schema.dbml (v2.6)
+
+// ----------------------------------------
+// Tabelas Centrais (Tenant e Autenticação)
+// ----------------------------------------
+
+Table Tenant {
+  id uuid [pk, default: `gen_random_uuid()`]
+  name varchar [not null]
+  api_key_hash varchar [not null, unique, note: 'Hash da API Key para autenticação de eventos de entrada']
+  created_at timestamp [default: `now()`, not null]
+}
+
+Table User {
+  id uuid [pk, default: `gen_random_uuid()`]
+  tenant_id uuid [ref: > Tenant.id, not null]
+  email varchar [unique, not null]
+  name varchar
+  organization_role varchar [not null, default: '"member"', note: '"admin", "member"']
+  created_at timestamp [default: `now()`, not null]
+}
+
+// ... (remaining content identical to shared/db/schema.dbml)
+

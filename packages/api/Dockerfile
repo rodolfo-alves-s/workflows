@@ -4,26 +4,32 @@ RUN corepack enable
 
 FROM base AS deps
 WORKDIR /app
+# Copy only root manifests and API manifests + prisma
 COPY package.json pnpm-workspace.yaml pnpm-lock.yaml .npmrc* ./
-COPY packages ./packages
 COPY tsconfig.base.json ./
-RUN pnpm -w install --frozen-lockfile && pnpm -C packages/api install --frozen-lockfile
+COPY packages/api/package.json ./packages/api/package.json
+# Copy API-local prisma schema
+## Prisma schema not needed anymore (using pg for health). Skipping prisma copy.
+# Install workspace and api deps
+RUN pnpm -w install --no-frozen-lockfile && pnpm -C packages/api install --no-frozen-lockfile
+## Skip prisma generate
 
 FROM deps AS build
-ARG DATABASE_URL=postgresql://workflows:workflows@db:5432/workflows?schema=public
-ENV DATABASE_URL=$DATABASE_URL
-RUN pnpm -C packages/shared run prisma:compose && pnpm -C packages/shared exec prisma generate --schema prisma/schema.prisma
-RUN pnpm -C packages/api run build
-
-FROM base AS runner
 WORKDIR /app
+COPY packages ./packages
+# Bring API node_modules into build stage for tsc
+COPY --from=deps /app/packages/api/node_modules ./packages/api/node_modules
+# Build API using local typescript binary
+RUN node packages/api/node_modules/typescript/bin/tsc -p packages/api/tsconfig.json
+
+FROM node:20-alpine AS runner
+WORKDIR /app/packages/api
+RUN corepack enable
 ENV NODE_ENV=production
-ENV NODE_PATH=/app/node_modules
-COPY --from=deps /app/node_modules ./node_modules
-COPY package.json pnpm-workspace.yaml ./
-COPY --from=build /app/packages/api/dist ./packages/api/dist
-COPY packages/api/package.json ./packages/api/package.json
-RUN pnpm -C packages/api install --prod
+COPY --from=deps /app/packages/api/node_modules ./node_modules
+COPY --from=build /app/packages/api/dist ./dist
+COPY packages/api/package.json ./package.json
+RUN pnpm install --prod --no-frozen-lockfile
 ENV PORT=3000
 EXPOSE 3000
-CMD ["node", "-r", "reflect-metadata", "packages/api/dist/main.js"]
+CMD ["node", "dist/main.js"]

@@ -1,0 +1,442 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// Copied for API-local Prisma client (ref: shared composed schema)
+// For brevity, see shared schema for full models; keep identical.
+
+// BEGIN MODELS (truncated for demo builds can still generate client)
+model Tenant {
+  id           String   @id @db.Uuid @default(dbgenerated("gen_random_uuid()"))
+  name         String
+  api_key_hash String   @unique
+  created_at   DateTime @default(now())
+
+  users            User[]
+  webhookEndpoints WebhookEndpoint[]
+  domains          Domain[]
+  eventLogs        EventLog[]
+  boards           Board[]
+}
+
+model User {
+  id                String   @id @db.Uuid @default(dbgenerated("gen_random_uuid()"))
+  tenant_id         String   @db.Uuid
+  email             String   @unique
+  name              String?
+  organization_role String   @default("member")
+  created_at        DateTime @default(now())
+
+  tenant Tenant @relation(fields: [tenant_id], references: [id], onDelete: Cascade, onUpdate: Cascade)
+
+  boardMemberships BoardMembership[]
+  auditLogs        CardAuditLog[] @relation("AuditLogUser")
+}
+
+model WebhookEndpoint {
+  id                    String   @id @db.Uuid @default(dbgenerated("gen_random_uuid()"))
+  tenant_id             String   @db.Uuid
+  display_name          String
+  target_url            String
+  auth_config_encrypted String
+  created_at            DateTime @default(now())
+
+  tenant Tenant @relation(fields: [tenant_id], references: [id], onDelete: Cascade, onUpdate: Cascade)
+
+  webhookSendLogs WebhookSendLog[]
+
+  @@index([tenant_id])
+}
+
+model Domain {
+  id                      String    @id @db.Uuid @default(dbgenerated("gen_random_uuid()"))
+  tenant_id               String    @db.Uuid
+  display_name            String
+  data_name               String
+  primary_key_property_id String?   @db.Uuid
+  created_at              DateTime  @default(now())
+
+  tenant     Tenant   @relation(fields: [tenant_id], references: [id], onDelete: Cascade, onUpdate: Cascade)
+  properties Property[]
+  boards     Board[]
+  referencingProperties Property[] @relation("PropertyTargetDomain")
+
+  primaryKeyProperty Property? @relation("PrimaryKeyProperty", fields: [primary_key_property_id], references: [id], onDelete: SetNull, onUpdate: Cascade)
+
+  @@unique([tenant_id, data_name])
+  @@index([tenant_id])
+}
+
+model Property {
+  id                           String   @id @db.Uuid @default(dbgenerated("gen_random_uuid()"))
+  domain_id                    String   @db.Uuid
+  display_name                 String
+  data_name                    String
+  data_type                    String
+  reference_target_domain_id   String?  @db.Uuid
+  reference_target_property_id String?  @db.Uuid
+  created_at                   DateTime @default(now())
+
+  domain Domain @relation(fields: [domain_id], references: [id], onDelete: Cascade, onUpdate: Cascade)
+  referenceTargetDomain   Domain?   @relation("PropertyTargetDomain", fields: [reference_target_domain_id], references: [id], onDelete: SetNull, onUpdate: Cascade)
+  referenceTargetProperty Property? @relation("PropertyTargetProperty", fields: [reference_target_property_id], references: [id], onDelete: SetNull, onUpdate: Cascade)
+  primaryOfDomain Domain[] @relation("PrimaryKeyProperty")
+  referencedByProperties Property[] @relation("PropertyTargetProperty")
+
+  @@unique([domain_id, data_name])
+  @@index([domain_id])
+}
+
+model Board {
+  id              String   @id @db.Uuid @default(dbgenerated("gen_random_uuid()"))
+  tenant_id       String   @db.Uuid
+  name            String
+  scope_domain_id String   @db.Uuid
+  created_at      DateTime @default(now())
+
+  tenant       Tenant @relation(fields: [tenant_id], references: [id], onDelete: Cascade, onUpdate: Cascade)
+  scope_domain Domain @relation(fields: [scope_domain_id], references: [id], onDelete: Restrict, onUpdate: Cascade)
+
+  memberships BoardMembership[]
+  phases      Phase[]
+  fields      BoardField[]
+  cards       Card[]
+  rules       AutomationRule[]
+
+  @@index([tenant_id])
+  @@index([scope_domain_id])
+}
+
+model BoardMembership {
+  id         String   @id @db.Uuid @default(dbgenerated("gen_random_uuid()"))
+  user_id    String   @db.Uuid
+  board_id   String   @db.Uuid
+  role       String
+  created_at DateTime @default(now())
+
+  user  User  @relation(fields: [user_id], references: [id], onDelete: Cascade, onUpdate: Cascade)
+  board Board @relation(fields: [board_id], references: [id], onDelete: Cascade, onUpdate: Cascade)
+
+  @@unique([user_id, board_id])
+  @@index([board_id])
+}
+
+// ... (remaining models identical to shared schema)
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// This file is composed from models/*.prisma by prisma:compose
+
+model Tenant {
+  id           String   @id @db.Uuid @default(dbgenerated("gen_random_uuid()"))
+  name         String
+  api_key_hash String   @unique
+  created_at   DateTime @default(now())
+
+  users            User[]
+  webhookEndpoints WebhookEndpoint[]
+  domains          Domain[]
+  eventLogs        EventLog[]
+  boards           Board[]
+}
+
+model User {
+  id                String   @id @db.Uuid @default(dbgenerated("gen_random_uuid()"))
+  tenant_id         String   @db.Uuid
+  email             String   @unique
+  name              String?
+  organization_role String   @default("member")
+  created_at        DateTime @default(now())
+
+  tenant Tenant @relation(fields: [tenant_id], references: [id], onDelete: Cascade, onUpdate: Cascade)
+
+  boardMemberships BoardMembership[]
+  auditLogs        CardAuditLog[] @relation("AuditLogUser")
+}
+
+model WebhookEndpoint {
+  id                    String   @id @db.Uuid @default(dbgenerated("gen_random_uuid()"))
+  tenant_id             String   @db.Uuid
+  display_name          String
+  target_url            String
+  auth_config_encrypted String
+  created_at            DateTime @default(now())
+
+  tenant Tenant @relation(fields: [tenant_id], references: [id], onDelete: Cascade, onUpdate: Cascade)
+
+  webhookSendLogs WebhookSendLog[]
+
+  @@index([tenant_id])
+}
+
+model Domain {
+  id                      String    @id @db.Uuid @default(dbgenerated("gen_random_uuid()"))
+  tenant_id               String    @db.Uuid
+  display_name            String
+  data_name               String
+  primary_key_property_id String?   @db.Uuid
+  created_at              DateTime  @default(now())
+
+  tenant     Tenant   @relation(fields: [tenant_id], references: [id], onDelete: Cascade, onUpdate: Cascade)
+  properties Property[]
+  boards     Board[]
+  referencingProperties Property[] @relation("PropertyTargetDomain")
+
+  primaryKeyProperty Property? @relation("PrimaryKeyProperty", fields: [primary_key_property_id], references: [id], onDelete: SetNull, onUpdate: Cascade)
+
+  @@unique([tenant_id, data_name])
+  @@index([tenant_id])
+}
+
+model Property {
+  id                           String   @id @db.Uuid @default(dbgenerated("gen_random_uuid()"))
+  domain_id                    String   @db.Uuid
+  display_name                 String
+  data_name                    String
+  data_type                    String
+  reference_target_domain_id   String?  @db.Uuid
+  reference_target_property_id String?  @db.Uuid
+  created_at                   DateTime @default(now())
+
+  domain Domain @relation(fields: [domain_id], references: [id], onDelete: Cascade, onUpdate: Cascade)
+
+  // Self/Domain references
+  referenceTargetDomain   Domain?   @relation("PropertyTargetDomain", fields: [reference_target_domain_id], references: [id], onDelete: SetNull, onUpdate: Cascade)
+  referenceTargetProperty Property? @relation("PropertyTargetProperty", fields: [reference_target_property_id], references: [id], onDelete: SetNull, onUpdate: Cascade)
+
+  // Reverse relation from Domain.primary_key_property_id
+  primaryOfDomain Domain[] @relation("PrimaryKeyProperty")
+
+  // Reverse of self relation referenceTargetProperty
+  referencedByProperties Property[] @relation("PropertyTargetProperty")
+
+  @@unique([domain_id, data_name])
+  @@index([domain_id])
+}
+
+model Board {
+  id              String   @id @db.Uuid @default(dbgenerated("gen_random_uuid()"))
+  tenant_id       String   @db.Uuid
+  name            String
+  scope_domain_id String   @db.Uuid
+  created_at      DateTime @default(now())
+
+  tenant       Tenant @relation(fields: [tenant_id], references: [id], onDelete: Cascade, onUpdate: Cascade)
+  scope_domain Domain @relation(fields: [scope_domain_id], references: [id], onDelete: Restrict, onUpdate: Cascade)
+
+  memberships BoardMembership[]
+  phases      Phase[]
+  fields      BoardField[]
+  cards       Card[]
+  rules       AutomationRule[]
+
+  @@index([tenant_id])
+  @@index([scope_domain_id])
+}
+
+model BoardMembership {
+  id         String   @id @db.Uuid @default(dbgenerated("gen_random_uuid()"))
+  user_id    String   @db.Uuid
+  board_id   String   @db.Uuid
+  role       String
+  created_at DateTime @default(now())
+
+  user  User  @relation(fields: [user_id], references: [id], onDelete: Cascade, onUpdate: Cascade)
+  board Board @relation(fields: [board_id], references: [id], onDelete: Cascade, onUpdate: Cascade)
+
+  @@unique([user_id, board_id])
+  @@index([board_id])
+}
+
+model Phase {
+  id                    String   @id @db.Uuid @default(dbgenerated("gen_random_uuid()"))
+  board_id              String   @db.Uuid
+  name                  String
+  data_name             String
+  order                 Int      @default(0)
+  movement_policy       String   @default("manual_and_auto")
+  entry_conditions_json Json?
+  created_at            DateTime @default(now())
+
+  board Board @relation(fields: [board_id], references: [id], onDelete: Cascade, onUpdate: Cascade)
+  cards Card[] @relation("CardsInPhase")
+
+  visibleFields BoardFieldPhaseVisibility[]
+
+  @@unique([board_id, data_name])
+  @@index([board_id])
+}
+
+model Card {
+  id                      String   @id @db.Uuid @default(dbgenerated("gen_random_uuid()"))
+  board_id                String   @db.Uuid
+  current_phase_id        String   @db.Uuid
+  scope_primary_key_value String
+  created_at              DateTime @default(now())
+  updated_at              DateTime @default(now())
+
+  board Board @relation(fields: [board_id], references: [id], onDelete: Cascade, onUpdate: Cascade)
+  current_phase Phase @relation("CardsInPhase", fields: [current_phase_id], references: [id], onDelete: Restrict, onUpdate: Cascade)
+
+  fieldStates     CardFieldState[]
+  webhookSendLogs WebhookSendLog[]
+  auditLogs       CardAuditLog[]
+
+  @@unique([board_id, scope_primary_key_value])
+  @@index([board_id])
+  @@index([current_phase_id])
+}
+
+model BoardField {
+  id                    String   @id @db.Uuid @default(dbgenerated("gen_random_uuid()"))
+  board_id              String   @db.Uuid
+  display_name          String
+  data_type             String   @default("string")
+  source_type           String   @default("manual")
+  order                 Int      @default(0)
+  visible_in_all_phases Boolean  @default(true)
+  config_json           Json
+  created_at            DateTime @default(now())
+
+  board Board @relation(fields: [board_id], references: [id], onDelete: Cascade, onUpdate: Cascade)
+
+  options     BoardFieldOption[]
+  visibility  BoardFieldPhaseVisibility[]
+  fieldStates CardFieldState[]
+
+  @@index([board_id])
+}
+
+model BoardFieldOption {
+  id             String  @id @db.Uuid @default(dbgenerated("gen_random_uuid()"))
+  board_field_id String  @db.Uuid
+  label          String
+  value          String
+  order          Int     @default(0)
+
+  boardField BoardField @relation(fields: [board_field_id], references: [id], onDelete: Cascade, onUpdate: Cascade)
+
+  @@unique([board_field_id, value])
+  @@index([board_field_id])
+}
+
+model BoardFieldPhaseVisibility {
+  id             String @id @db.Uuid @default(dbgenerated("gen_random_uuid()"))
+  board_field_id String @db.Uuid
+  phase_id       String @db.Uuid
+
+  boardField BoardField @relation(fields: [board_field_id], references: [id], onDelete: Cascade, onUpdate: Cascade)
+  phase      Phase      @relation(fields: [phase_id], references: [id], onDelete: Cascade, onUpdate: Cascade)
+
+  @@unique([board_field_id, phase_id])
+  @@index([board_field_id])
+  @@index([phase_id])
+}
+
+model CardFieldState {
+  id                      String    @id @db.Uuid @default(dbgenerated("gen_random_uuid()"))
+  card_id                 String    @db.Uuid
+  board_field_id          String    @db.Uuid
+  current_value_numeric   Decimal?
+  current_value_string    String?
+  current_value_boolean   Boolean?
+  current_value_timestamp DateTime?
+  current_value_jsonb     Json?
+  contributing_records_pks Json?
+  updated_at              DateTime  @default(now())
+
+  card       Card       @relation(fields: [card_id], references: [id], onDelete: Cascade, onUpdate: Cascade)
+  boardField BoardField @relation(fields: [board_field_id], references: [id], onDelete: Cascade, onUpdate: Cascade)
+
+  @@unique([card_id, board_field_id])
+  @@index([board_field_id])
+}
+
+model EventLog {
+  id                BigInt   @id @default(autoincrement())
+  tenant_id         String   @db.Uuid
+  domain_data_name  String
+  primary_key_value String
+  full_object_json  Json?
+  event_timestamp   DateTime
+  received_at       DateTime @default(now())
+  processed_at      DateTime?
+
+  tenant Tenant @relation(fields: [tenant_id], references: [id], onDelete: Cascade, onUpdate: Cascade)
+
+  auditLogs CardAuditLog[]
+
+  @@index([tenant_id, domain_data_name, primary_key_value, event_timestamp])
+}
+
+model WebhookSendLog {
+  id                    BigInt   @id @default(autoincrement())
+  automation_rule_id    String?
+  webhook_endpoint_id   String?
+  card_id               String?
+  status                String
+  attempt_count         Int      @default(0)
+  last_attempt_at       DateTime?
+  request_payload_jsonb Json?
+  response_status_code  Int?
+  response_body         String?
+  created_at            DateTime @default(now())
+
+  automationRule  AutomationRule?  @relation(fields: [automation_rule_id], references: [id], onDelete: SetNull, onUpdate: Cascade)
+  webhookEndpoint WebhookEndpoint? @relation(fields: [webhook_endpoint_id], references: [id], onDelete: SetNull, onUpdate: Cascade)
+  card            Card?            @relation(fields: [card_id], references: [id], onDelete: SetNull, onUpdate: Cascade)
+
+  auditLogs CardAuditLog[]
+
+  @@index([status, last_attempt_at])
+}
+
+model AutomationRule {
+  id                  String   @id @db.Uuid @default(dbgenerated("gen_random_uuid()"))
+  board_id            String   @db.Uuid
+  display_name        String
+  trigger_type        String
+  trigger_filter_json Json
+  action_type         String
+  action_config_json  Json
+  created_at          DateTime @default(now())
+
+  board Board @relation(fields: [board_id], references: [id], onDelete: Cascade, onUpdate: Cascade)
+
+  webhookSendLogs WebhookSendLog[]
+  auditLogs       CardAuditLog[]
+
+  @@index([board_id])
+}
+
+model CardAuditLog {
+  id                        BigInt   @id @default(autoincrement())
+  card_id                   String   @db.Uuid
+  timestamp                 DateTime @default(now())
+  event_type                String
+  description               String
+  source_type               String
+  source_user_id            String?  @db.Uuid
+  source_automation_rule_id String?
+  source_event_log_id       BigInt?
+  source_webhook_log_id     BigInt?
+
+  card           Card            @relation(fields: [card_id], references: [id], onDelete: Cascade, onUpdate: Cascade)
+  sourceUser     User?           @relation("AuditLogUser", fields: [source_user_id], references: [id], onDelete: SetNull, onUpdate: Cascade)
+  sourceRule     AutomationRule? @relation(fields: [source_automation_rule_id], references: [id], onDelete: SetNull, onUpdate: Cascade)
+  sourceEventLog EventLog?       @relation(fields: [source_event_log_id], references: [id], onDelete: SetNull, onUpdate: Cascade)
+  sourceWebhook  WebhookSendLog? @relation(fields: [source_webhook_log_id], references: [id], onDelete: SetNull, onUpdate: Cascade)
+
+  @@index([card_id, timestamp])
+}

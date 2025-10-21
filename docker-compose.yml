@@ -68,9 +68,6 @@ services:
       timeout: 10s
       retries: 12
 
-volumes:
-  db_data:
-  kafka_data:
   api:
     build:
       context: .
@@ -86,9 +83,13 @@ volumes:
     ports:
       - "3000:3000"
     depends_on:
-      - db
-      - cache
-      - kafka
+      db:
+        condition: service_healthy
+      cache:
+        condition: service_healthy
+      kafka:
+        condition: service_healthy
+    restart: unless-stopped
 
   workers:
     build:
@@ -101,7 +102,9 @@ volumes:
     ports:
       - "3001:3001"
     depends_on:
-      - kafka
+      kafka:
+        condition: service_healthy
+    restart: unless-stopped
 
   app:
     build:
@@ -114,4 +117,10 @@ volumes:
     ports:
       - "3002:3002"
     depends_on:
-      - api
+      api:
+        condition: service_started
+    restart: unless-stopped
+
+volumes:
+  db_data:
+  kafka_data:
