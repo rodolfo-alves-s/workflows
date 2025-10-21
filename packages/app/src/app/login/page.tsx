@@ -11,6 +11,7 @@ const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:3000";
 export default function LoginPage() {
   const router = useRouter();
   const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -22,7 +23,7 @@ export default function LoginPage() {
       const res = await fetch(`${API_URL}/auth/login`, {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ email }),
+        body: JSON.stringify({ email, password }),
       });
       if (!res.ok) throw new Error(`Login failed: ${res.status}`);
       const data = (await res.json()) as { token: string };
@@ -53,6 +54,10 @@ export default function LoginPage() {
               <label className="text-xs font-medium text-muted-foreground" htmlFor="email">Email</label>
               <Input id="email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} required />
             </div>
+            <div className="space-y-2.5">
+              <label className="text-xs font-medium text-muted-foreground" htmlFor="password">Password</label>
+              <Input id="password" type="password" value={password} onChange={(e) => setPassword(e.target.value)} required />
+            </div>
             {error ? <p className="text-sm text-red-600">{error}</p> : null}
             <motion.div whileTap={{ scale: 0.98 }}>
               <Button type="submit" disabled={loading} className="w-full bg-brand text-brand-foreground hover:bg-brand/90">
@@ -61,7 +66,7 @@ export default function LoginPage() {
             </motion.div>
           </form>
           <div className="mt-6 flex items-center justify-between text-xs text-muted-foreground">
-            <span>Tip: use any email to simulate login.</span>
+            <span>Use your email and password.</span>
             <Link href="/register" className="text-brand hover:underline">Create account</Link>
           </div>
         </motion.div>

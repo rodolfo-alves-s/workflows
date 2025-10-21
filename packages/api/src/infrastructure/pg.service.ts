@@ -28,6 +28,7 @@ export class PgService implements OnModuleInit, OnModuleDestroy {
         id uuid primary key default gen_random_uuid(),
         name varchar not null,
         api_key_hash varchar,
+        signup_secret varchar unique default encode(gen_random_bytes(16), 'hex'),
         created_at timestamp not null default now()
       );
       create table if not exists "User" (
@@ -35,6 +36,7 @@ export class PgService implements OnModuleInit, OnModuleDestroy {
         tenant_id uuid references "Tenant"(id) not null,
         email varchar unique not null,
         name varchar,
+        password_hash varchar,
         organization_role varchar not null default 'member',
         created_at timestamp not null default now()
       );

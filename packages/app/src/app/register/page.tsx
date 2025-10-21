@@ -1,6 +1,6 @@
 "use client";
 import { useState } from "react";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { motion } from "framer-motion";
 import { Button } from "@/components/ui/button";
@@ -10,9 +10,11 @@ const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:3000";
 
 export default function RegisterPage() {
   const router = useRouter();
-  const [tenantName, setTenantName] = useState("");
+  const search = useSearchParams();
+  const tenantSecret = search.get("secret") ?? "";
   const [email, setEmail] = useState("");
   const [name, setName] = useState("");
+  const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -24,9 +26,12 @@ export default function RegisterPage() {
       const res = await fetch(`${API_URL}/auth/register`, {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ tenantName, email, name }),
+        body: JSON.stringify({ tenantSecret, email, name, password }),
       });
-      if (!res.ok) throw new Error(`Register failed: ${res.status}`);
+      if (!res.ok) {
+        const msg = await res.text();
+        throw new Error(msg || `Register failed: ${res.status}`);
+      }
       const data = (await res.json()) as { token: string };
       localStorage.setItem("token", data.token);
       router.push("/");
@@ -48,13 +53,9 @@ export default function RegisterPage() {
         >
           <div className="mb-6">
             <h1 className="accent-text text-4xl font-semibold tracking-tight">Create your account</h1>
-            <p className="mt-1 text-sm text-muted-foreground">Start your journey with Workflows.</p>
+            <p className="mt-1 text-sm text-muted-foreground">You were invited to join an organization.</p>
           </div>
           <form onSubmit={onSubmit} className="space-y-4">
-            <div className="space-y-2.5">
-              <label className="text-xs font-medium text-muted-foreground" htmlFor="tenant">Organização</label>
-              <Input id="tenant" value={tenantName} onChange={(e) => setTenantName(e.target.value)} required />
-            </div>
             <div className="space-y-2.5">
               <label className="text-xs font-medium text-muted-foreground" htmlFor="name">Nome</label>
               <Input id="name" value={name} onChange={(e) => setName(e.target.value)} />
@@ -63,12 +64,19 @@ export default function RegisterPage() {
               <label className="text-xs font-medium text-muted-foreground" htmlFor="email">Email</label>
               <Input id="email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} required />
             </div>
+            <div className="space-y-2.5">
+              <label className="text-xs font-medium text-muted-foreground" htmlFor="password">Password</label>
+              <Input id="password" type="password" value={password} onChange={(e) => setPassword(e.target.value)} required />
+            </div>
             {error ? <p className="text-sm text-red-600">{error}</p> : null}
             <motion.div whileTap={{ scale: 0.98 }}>
-              <Button type="submit" disabled={loading} className="w-full bg-brand text-brand-foreground hover:bg-brand/90">
+              <Button type="submit" disabled={loading || !tenantSecret} className="w-full bg-brand text-brand-foreground hover:bg-brand/90">
                 {loading ? "Registrando..." : "Criar conta"}
               </Button>
             </motion.div>
+            {!tenantSecret ? (
+              <p className="text-xs text-red-600">Missing invite secret in the URL. Ask your admin for the invite link.</p>
+            ) : null}
           </form>
           <div className="mt-6 text-xs text-muted-foreground text-right">
             <Link href="/login" className="text-brand hover:underline">Já tem conta? Entrar</Link>
@@ -96,3 +104,4 @@ export default function RegisterPage() {
     </main>
   );
 }
+
