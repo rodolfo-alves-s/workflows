@@ -5,6 +5,7 @@ import Link from "next/link";
 import { motion } from "framer-motion";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { LoaderOverlay } from "@/components/ui/loader-overlay";
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:3000";
 
@@ -18,6 +19,7 @@ export default function RegisterOrgPage() {
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [showPassword, setShowPassword] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -94,7 +96,21 @@ export default function RegisterOrgPage() {
             </div>
             <div className="space-y-2.5">
               <label className="text-xs font-medium text-muted-foreground" htmlFor="password">Password</label>
-              <Input id="password" type="password" value={password} onChange={(e) => setPassword(e.target.value)} required />
+              <div className="relative">
+                <Input id="password" type={showPassword ? "text" : "password"} value={password} onChange={(e) => setPassword(e.target.value)} required className="pr-10" />
+                <button
+                  type="button"
+                  onClick={() => setShowPassword((s) => !s)}
+                  aria-label={showPassword ? "Hide password" : "Show password"}
+                  className="absolute inset-y-0 right-2 my-auto h-6 w-6 text-muted-foreground hover:text-foreground transition"
+                >
+                  {showPassword ? (
+                    <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg>
+                  ) : (
+                    <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2"><path d="M3 3l18 18"/><path d="M10.6 10.6a3 3 0 104.24 4.24"/><path d="M9.88 4.26A10.94 10.94 0 0122 12s-3.5 7-10 7a10.94 10.94 0 01-6.37-2.1"/><path d="M7.1 7.1A10.7 10.7 0 002 12s3.5 7 10 7c1.77 0 3.42-.43 4.9-1.18"/></svg>
+                  )}
+                </button>
+              </div>
             </div>
             {error ? <p className="text-sm text-red-600">{error}</p> : null}
             <motion.div whileTap={{ scale: 0.98 }}>
@@ -126,7 +142,7 @@ export default function RegisterOrgPage() {
           </motion.div>
         </div>
       </div>
+      <LoaderOverlay show={loading} label={orgName ? `Creating ${orgName} account...` : "Checking invite..."} />
     </main>
   );
 }
-

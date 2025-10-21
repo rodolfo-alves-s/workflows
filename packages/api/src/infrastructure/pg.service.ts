@@ -40,6 +40,12 @@ export class PgService implements OnModuleInit, OnModuleDestroy {
         organization_role varchar not null default 'member',
         created_at timestamp not null default now()
       );
+      -- Ensure new columns exist when upgrading from older dev schemas
+      alter table if exists "Tenant" add column if not exists signup_secret varchar unique;
+      alter table if exists "User" add column if not exists password_hash varchar;
+      -- Ensure defaults for signup_secret
+      alter table if exists "Tenant" alter column signup_secret set default encode(gen_random_bytes(16), 'hex');
+      update "Tenant" set signup_secret = encode(gen_random_bytes(16), 'hex') where signup_secret is null;
       -- Admin epoch tables (subset)
       create table if not exists "Domain" (
         id uuid primary key default gen_random_uuid(),
