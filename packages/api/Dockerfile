@@ -1,6 +1,5 @@
 FROM node:20-alpine AS base
 WORKDIR /app
-ENV NODE_ENV=production
 RUN corepack enable
 
 FROM base AS deps
@@ -18,6 +17,7 @@ RUN pnpm -w -F @workflows/api build
 
 FROM base AS runner
 WORKDIR /app
+ENV NODE_ENV=production
 COPY --from=deps /app/node_modules ./node_modules
 COPY --from=build /app/packages/api/dist ./packages/api/dist
 ENV PORT=3000
