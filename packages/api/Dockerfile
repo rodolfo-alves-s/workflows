@@ -26,4 +26,4 @@ COPY packages/api/package.json ./packages/api/package.json
 RUN pnpm -C packages/api install --prod
 ENV PORT=3000
 EXPOSE 3000
-CMD ["node", "packages/api/dist/main.js"]
+CMD ["node", "-r", "reflect-metadata", "packages/api/dist/main.js"]
