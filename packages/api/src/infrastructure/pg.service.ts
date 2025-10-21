@@ -67,6 +67,14 @@ export class PgService implements OnModuleInit, OnModuleDestroy {
         created_at timestamp not null default now(),
         unique (domain_id, data_name)
       );
+      create table if not exists "WebhookEndpoint" (
+        id uuid primary key default gen_random_uuid(),
+        tenant_id uuid references "Tenant"(id) on delete cascade not null,
+        display_name varchar not null,
+        target_url varchar not null,
+        auth_config_encrypted text not null,
+        created_at timestamp not null default now()
+      );
     `);
   }
 }

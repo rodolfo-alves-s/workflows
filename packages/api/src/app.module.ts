@@ -6,9 +6,10 @@ import { PgService } from './infrastructure/pg.service';
 import { AuthModule } from './auth/auth.module';
 import { DomainModule } from './domain/domain.module';
 import { PropertyModule } from './property/property.module';
+import { WebhookModule } from './webhook/webhook.module';
 
 @Module({
-  imports: [AuthModule, DomainModule, PropertyModule],
+  imports: [AuthModule, DomainModule, PropertyModule, WebhookModule],
   controllers: [AppController, HealthController],
   providers: [RedisService, PgService],
 })
