@@ -52,17 +52,18 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               </SidebarMenu>
             </SidebarGroupContent>
           </SidebarGroup>
-          {showAdmin ? (
-            <SidebarGroup>
-              <SidebarGroupLabel>Admin</SidebarGroupLabel>
-              <SidebarGroupContent>
-                <SidebarMenu>
-                  <NavLink href="/admin/domains" label="Domínios" icon={Wrench} />
-                  <NavLink href="/admin/webhooks" label="Webhooks" icon={Webhook} />
-                </SidebarMenu>
-              </SidebarGroupContent>
-            </SidebarGroup>
-          ) : null}
+              {showAdmin ? (
+                <SidebarGroup>
+                  <SidebarGroupLabel>Admin</SidebarGroupLabel>
+                  <SidebarGroupContent>
+                    <SidebarMenu>
+                      <NavLink href="/admin/domains" label="Domínios" icon={Wrench} />
+                      <NavLink href="/admin/webhooks" label="Webhooks" icon={Webhook} />
+                      <NavLink href="/admin/mapping-docs" label="Mappings" icon={Wrench} />
+                    </SidebarMenu>
+                  </SidebarGroupContent>
+                </SidebarGroup>
+              ) : null}
         </SidebarContent>
         <SidebarFooter />
       </Sidebar>
