@@ -1,4 +1,4 @@
-'use client';
+"use client";
 import { useEffect, useState } from 'react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
@@ -6,8 +6,11 @@ import { Button } from '@/components/ui/button';
 import { toast } from 'sonner';
 import { FIELD_TYPE_MAP, FieldKind } from '@/lib/field-types';
 import { api } from '@/lib/api';
+
 type DomainRef = { id: string; display_name: string };
 type PropertyRef = { id: string; display_name: string };
+
+type MappingKind = 'manual' | 'property' | 'aggregation';
 
 export function FieldCreateModal({
   open,
@@ -26,65 +29,54 @@ export function FieldCreateModal({
 }) {
   const [name, setName] = useState('');
   const [desc, setDesc] = useState('');
-  const [source, setSource] = useState<'manual' | 'api' | 'both'>('manual');
+  const [mappingKind, setMappingKind] = useState<MappingKind>('manual');
   const [domains, setDomains] = useState<DomainRef[]>([]);
   const [domainId, setDomainId] = useState('');
   const [props, setProps] = useState<PropertyRef[]>([]);
   const [propId, setPropId] = useState('');
   const [options, setOptions] = useState<string[]>([]);
   const [newOption, setNewOption] = useState('');
+  const [aggJson, setAggJson] = useState('');
+  const [aggError, setAggError] = useState<string | null>(null);
+
   useEffect(() => {
     if (!open) return;
-    setName('');
-    setDesc('');
-    setSource('manual');
-    setDomainId('');
-    setPropId('');
-    setProps([]);
-    setOptions([]);
-    setNewOption('');
-    api<DomainRef[]>(`/domains`)
-      .then(setDomains)
-      .catch(() => setDomains([]));
+    setName(''); setDesc(''); setMappingKind('manual'); setDomainId(''); setPropId(''); setProps([]); setOptions([]); setNewOption(''); setAggJson(''); setAggError(null);
+    api<DomainRef[]>(`/domains`).then(setDomains).catch(() => setDomains([]));
   }, [open]);
+
   const chooseDomain = async (id: string) => {
-    setDomainId(id);
-    setPropId('');
-    setProps([]);
+    setDomainId(id); setPropId(''); setProps([]);
     if (id) {
-      try {
-        const p = await api<PropertyRef[]>(`/domains/${id}/properties`);
-        setProps(p);
-      } catch {}
+      try { const p = await api<PropertyRef[]>(`/domains/${id}/properties`); setProps(p); } catch {}
     }
   };
+
   const createField = async () => {
     try {
+      let mapping: any = null;
+      if (mappingKind === 'property') {
+        mapping = { type: 'property', domainId, propertyId: propId };
+      } else if (mappingKind === 'aggregation') {
+        try { mapping = JSON.parse(aggJson || '{}'); setAggError(null); }
+        catch (e: any) { setAggError(e?.message ?? 'JSON inválido'); return; }
+      }
+
       const payload = {
         displayName: name,
         dataType: type,
-        sourceType: source,
         order: 0,
         visibleInAllPhases: false,
-        configJson: {
-          description: desc,
-          mapping:
-            source !== 'manual' ? { domainId: domainId || null, propertyId: propId || null } : null,
-        },
+        sourceType: mappingKind === 'manual' ? 'manual' : 'api',
+        configJson: { description: desc, mapping },
       };
-      const field = await api<{ id: string }>(`/boards/${boardId}/fields`, {
-        method: 'POST',
-        body: JSON.stringify(payload),
-      });
+
+      const field = await api<{ id: string }>(`/boards/${boardId}/fields`, { method: 'POST', body: JSON.stringify(payload) });
       await api(`/boards/${boardId}/fields/${field.id}/visibility/${phaseId}`, { method: 'POST' });
       if (type === 'select' && options.length > 0) {
         for (let i = 0; i < options.length; i++) {
           const val = options[i];
-          if (val.trim())
-            await api(`/boards/${boardId}/fields/${field.id}/options`, {
-              method: 'POST',
-              body: JSON.stringify({ value: val, order: i }),
-            });
+          if (val.trim()) await api(`/boards/${boardId}/fields/${field.id}/options`, { method: 'POST', body: JSON.stringify({ value: val, order: i }) });
         }
       }
       toast.success('Campo criado');
@@ -94,6 +86,7 @@ export function FieldCreateModal({
       toast.error(e?.message ?? 'Erro ao criar campo');
     }
   };
+
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-xl">
@@ -101,107 +94,42 @@ export function FieldCreateModal({
           <DialogTitle>Novo campo — {FIELD_TYPE_MAP[type].label}</DialogTitle>
         </DialogHeader>
         <div className="space-y-3">
-          <div className="space-y-1.5">
-            <label className="text-xs text-muted-foreground">Nome do campo</label>
-            <Input value={name} onChange={(e) => setName(e.target.value)} />
-          </div>
-          <div className="space-y-1.5">
-            <label className="text-xs text-muted-foreground">Descrição (opcional)</label>
-            <textarea
-              className="h-20 w-full rounded-md border border-border bg-background px-3 py-2 text-sm"
-              value={desc}
-              onChange={(e) => setDesc(e.target.value)}
-            />
-          </div>
+          <div className="space-y-1.5"><label className="text-xs text-muted-foreground">Nome do campo</label><Input value={name} onChange={(e) => setName(e.target.value)} /></div>
+          <div className="space-y-1.5"><label className="text-xs text-muted-foreground">Descrição (opcional)</label><textarea className="h-20 w-full rounded-md border border-border bg-background px-3 py-2 text-sm" value={desc} onChange={(e) => setDesc(e.target.value)} /></div>
+
           <div className="space-y-2">
             <div className="text-xs text-muted-foreground">Preenchimento</div>
-            <div className="flex gap-3 text-sm">
-              {(['manual', 'api', 'both'] as const).map((s) => (
-                <label key={s} className="flex items-center gap-2">
-                  <input
-                    type="radio"
-                    name="src"
-                    checked={source === s}
-                    onChange={() => setSource(s)}
-                    className="accent-[var(--brand)]"
-                  />{' '}
-                  {s === 'manual' ? 'Manual' : s === 'api' ? 'Automático (API)' : 'Ambos'}
-                </label>
+            <div className="flex flex-wrap gap-3 text-sm">
+              {(['manual','property','aggregation'] as MappingKind[]).map(k => (
+                <label key={k} className="flex items-center gap-2 cursor-pointer"><input type="radio" name="mapping" checked={mappingKind===k} onChange={()=>setMappingKind(k)} className="accent-[var(--brand)]"/> {k==='manual'?'Manual':k==='property'?'Propriedade':'Agregação (beta)'}</label>
               ))}
             </div>
           </div>
-          {(source === 'api' || source === 'both') && (
+
+          {mappingKind==='property' && (
             <div className="space-y-2">
-              <div className="space-y-1.5">
-                <label className="text-xs text-muted-foreground">Domínio</label>
-                <select
-                  className="h-10 w-full rounded-md border border-border bg-background px-3 text-sm"
-                  value={domainId}
-                  onChange={(e) => chooseDomain(e.target.value)}
-                >
-                  <option value="">Selecione…</option>
-                  {domains.map((d) => (
-                    <option key={d.id} value={d.id}>
-                      {d.display_name}
-                    </option>
-                  ))}
-                </select>
-              </div>
-              <div className="space-y-1.5">
-                <label className="text-xs text-muted-foreground">Propriedade</label>
-                <select
-                  className="h-10 w-full rounded-md border border-border bg-background px-3 text-sm"
-                  value={propId}
-                  onChange={(e) => setPropId(e.target.value)}
-                  disabled={!domainId}
-                >
-                  <option value="">Selecione…</option>
-                  {props.map((p) => (
-                    <option key={p.id} value={p.id}>
-                      {p.display_name}
-                    </option>
-                  ))}
-                </select>
-              </div>
+              <div className="space-y-1.5"><label className="text-xs text-muted-foreground">Domínio</label><select className="h-10 w-full rounded-md border border-border bg-background px-3 text-sm" value={domainId} onChange={(e)=>chooseDomain(e.target.value)}><option value="">Selecione…</option>{domains.map(d => (<option key={d.id} value={d.id}>{d.display_name}</option>))}</select></div>
+              <div className="space-y-1.5"><label className="text-xs text-muted-foreground">Propriedade</label><select className="h-10 w-full rounded-md border border-border bg-background px-3 text-sm" value={propId} onChange={(e)=>setPropId(e.target.value)} disabled={!domainId}><option value="">Selecione…</option>{props.map(p => (<option key={p.id} value={p.id}>{p.display_name}</option>))}</select></div>
             </div>
           )}
-          {type === 'select' && (
+
+          {mappingKind==='aggregation' && (
+            <div className="space-y-2">
+              <div className="text-xs text-muted-foreground">Definição em JSON (conforme spec)</div>
+              <textarea className="w-full h-28 rounded-md border border-border bg-background p-2 text-sm" value={aggJson} onChange={(e)=>setAggJson(e.target.value)} placeholder='{"type":"aggregation","op":"SUM", ...}' />
+              {aggError ? <div className="text-xs text-destructive">{aggError}</div> : null}
+            </div>
+          )}
+
+          {type==='select' && (
             <div className="space-y-2">
               <div className="text-xs text-muted-foreground">Opções</div>
-              <div className="flex gap-2">
-                <Input
-                  placeholder="Adicionar opção"
-                  value={newOption}
-                  onChange={(e) => setNewOption(e.target.value)}
-                />
-                <Button
-                  onClick={() => {
-                    if (newOption.trim()) {
-                      setOptions((prev) => [...prev, newOption.trim()]);
-                      setNewOption('');
-                    }
-                  }}
-                >
-                  Adicionar
-                </Button>
-              </div>
-              <div className="flex flex-wrap gap-2">
-                {options.map((opt, idx) => (
-                  <span key={idx} className="px-2 py-1 rounded-full bg-accent text-xs">
-                    {opt}
-                  </span>
-                ))}
-                {options.length === 0 && (
-                  <span className="text-muted-foreground text-sm">Nenhuma opção adicionada</span>
-                )}
-              </div>
+              <div className="flex gap-2"><Input placeholder="Adicionar opção" value={newOption} onChange={(e)=>setNewOption(e.target.value)} /><Button onClick={()=>{ if(newOption.trim()){ setOptions(prev=>[...prev,newOption.trim()]); setNewOption(''); } }}>Adicionar</Button></div>
+              <div className="flex flex-wrap gap-2">{options.map((opt, idx)=>(<span key={idx} className="px-2 py-1 rounded-full bg-accent text-xs">{opt}</span>))}{options.length===0 && (<span className="text-muted-foreground text-sm">Nenhuma opção adicionada</span>)}</div>
             </div>
           )}
-          <div className="pt-2 flex justify-end">
-            <Button onClick={createField} disabled={!name}>
-              Criar campo
-            </Button>
-          </div>
+
+          <div className="pt-2 flex justify-end"><Button onClick={createField} disabled={!name || (mappingKind==='property' && (!domainId || !propId))}>Criar campo</Button></div>
         </div>
       </DialogContent>
     </Dialog>
