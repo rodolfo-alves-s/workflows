@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button';
 import { toast } from 'sonner';
 import { FIELD_TYPE_MAP, FieldKind } from '@/lib/field-types';
 import { api } from '@/lib/api';
+import { AggregationBuilder, AggregationMapping } from '@/features/board/components/aggregation-builder';
 
 type DomainRef = { id: string; display_name: string };
 type PropertyRef = { id: string; display_name: string };
@@ -36,12 +37,12 @@ export function FieldCreateModal({
   const [propId, setPropId] = useState('');
   const [options, setOptions] = useState<string[]>([]);
   const [newOption, setNewOption] = useState('');
-  const [aggJson, setAggJson] = useState('');
-  const [aggError, setAggError] = useState<string | null>(null);
+  const [aggMap, setAggMap] = useState<AggregationMapping | null>(null);
+  const [aggNatural, setAggNatural] = useState('');
 
   useEffect(() => {
     if (!open) return;
-    setName(''); setDesc(''); setMappingKind('manual'); setDomainId(''); setPropId(''); setProps([]); setOptions([]); setNewOption(''); setAggJson(''); setAggError(null);
+    setName(''); setDesc(''); setMappingKind('manual'); setDomainId(''); setPropId(''); setProps([]); setOptions([]); setNewOption(''); setAggMap(null); setAggNatural('');
     api<DomainRef[]>(`/domains`).then(setDomains).catch(() => setDomains([]));
   }, [open]);
 
@@ -58,8 +59,8 @@ export function FieldCreateModal({
       if (mappingKind === 'property') {
         mapping = { type: 'property', domainId, propertyId: propId };
       } else if (mappingKind === 'aggregation') {
-        try { mapping = JSON.parse(aggJson || '{}'); setAggError(null); }
-        catch (e: any) { setAggError(e?.message ?? 'JSON inválido'); return; }
+        mapping = aggMap;
+        if (!mapping) { toast.error('Defina a agregação'); return; }
       }
 
       const payload = {
@@ -114,11 +115,7 @@ export function FieldCreateModal({
           )}
 
           {mappingKind==='aggregation' && (
-            <div className="space-y-2">
-              <div className="text-xs text-muted-foreground">Definição em JSON (conforme spec)</div>
-              <textarea className="w-full h-28 rounded-md border border-border bg-background p-2 text-sm" value={aggJson} onChange={(e)=>setAggJson(e.target.value)} placeholder='{"type":"aggregation","op":"SUM", ...}' />
-              {aggError ? <div className="text-xs text-destructive">{aggError}</div> : null}
-            </div>
+            <AggregationBuilder boardId={boardId} onChange={(m, valid, natural)=>{ setAggMap(m); setAggNatural(natural); }} />
           )}
 
           {type==='select' && (
