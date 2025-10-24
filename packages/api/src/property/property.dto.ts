@@ -5,6 +5,7 @@ export interface CreatePropertyDto {
   referenceTargetDomainId?: string | null;
   referenceTargetPropertyId?: string | null;
   userVisible?: boolean;
+  referenceCardinality?: 'one_to_one' | 'one_to_many' | 'many_to_one' | 'many_to_many';
 }
 
 export interface UpdatePropertyDto {
@@ -14,4 +15,5 @@ export interface UpdatePropertyDto {
   referenceTargetDomainId?: string | null;
   referenceTargetPropertyId?: string | null;
   userVisible?: boolean;
+  referenceCardinality?: 'one_to_one' | 'one_to_many' | 'many_to_one' | 'many_to_many';
 }

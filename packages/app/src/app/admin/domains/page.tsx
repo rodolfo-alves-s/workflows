@@ -24,6 +24,7 @@ export default function AdminDomainsPage() {
   const [pName, setPName] = useState('');
   const [pKey, setPKey] = useState('');
   const [pType, setPType] = useState('string');
+  const [cardinality, setCardinality] = useState<'one_to_one'|'one_to_many'|'many_to_one'|'many_to_many'>('many_to_one');
   const [allDomains, setAllDomains] = useState<Domain[]>([]);
   const [refDomainId, setRefDomainId] = useState<string>('');
   const [refProperties, setRefProperties] = useState<Property[]>([]);
@@ -108,6 +109,7 @@ export default function AdminDomainsPage() {
           dataType: pType,
           referenceTargetDomainId: pType === 'reference' ? refDomainId || null : null,
           referenceTargetPropertyId: pType === 'reference' ? refPropertyId || null : null,
+          referenceCardinality: pType === 'reference' ? cardinality : undefined,
           userVisible: true,
         }),
       });
@@ -236,6 +238,16 @@ export default function AdminDomainsPage() {
                       <option key={p.id} value={p.id}>{p.display_name}</option>
                     ))}
                   </select>
+                  <select
+                    className="h-10 rounded-md border border-border bg-background px-3 text-sm"
+                    value={cardinality}
+                    onChange={(e)=> setCardinality(e.target.value as any)}
+                  >
+                    <option value="one_to_one">1 → 1 (um deste para um daquele)</option>
+                    <option value="one_to_many">1 → N (um deste para muitos daquele)</option>
+                    <option value="many_to_one">N → 1 (muitos deste para um daquele)</option>
+                    <option value="many_to_many">N ↔ N (muitos para muitos)</option>
+                  </select>
                 </>
               ) : null}
               <Button onClick={saveProp}>Adicionar</Button>
@@ -247,6 +259,7 @@ export default function AdminDomainsPage() {
                     <th className="p-2 text-left">Nome</th>
                     <th className="p-2 text-left">Chave</th>
                     <th className="p-2 text-left">Tipo</th>
+                    <th className="p-2 text-left">Relação</th>
                     <th className="p-2 text-left">
                       <TooltipProvider><Tooltip><TooltipTrigger asChild><span className="underline decoration-dotted cursor-help">Primária</span></TooltipTrigger><TooltipContent>Propriedade única que identifica registros (chave primária)</TooltipContent></Tooltip></TooltipProvider>
                     </th>
@@ -262,6 +275,29 @@ export default function AdminDomainsPage() {
                       <td className="p-2">{p.display_name}</td>
                       <td className="p-2 text-muted-foreground">{p.data_name}</td>
                       <td className="p-2 text-muted-foreground">{p.data_type}</td>
+                      <td className="p-2">
+                        {p.data_type === 'reference' ? (
+                          <select
+                            className="h-8 rounded-md border border-border bg-background px-2 text-xs"
+                            value={(p as any).reference_cardinality ?? 'many_to_one'}
+                            onChange={async (e)=>{
+                              const val = e.target.value as any;
+                              try {
+                                await api(`/domains/${selected?.id}/properties/${p.id}`, { method:'PUT', body: JSON.stringify({ referenceCardinality: val }) });
+                                setProperties(prev=> prev.map(x=> x.id===p.id? { ...x, reference_cardinality: val } : x));
+                                toast.success('Cardinalidade atualizada');
+                              } catch(err:any){ toast.error(err.message); }
+                            }}
+                          >
+                            <option value="one_to_one">1 → 1</option>
+                            <option value="one_to_many">1 → N</option>
+                            <option value="many_to_one">N → 1</option>
+                            <option value="many_to_many">N ↔ N</option>
+                          </select>
+                        ) : (
+                          <span className="text-muted-foreground">—</span>
+                        )}
+                      </td>
                       <td className="p-2">
                         <input
                           type="radio"
@@ -294,7 +330,7 @@ export default function AdminDomainsPage() {
                     </tr>
                   ))}
                   {properties.length === 0 && (
-                    <tr><td className="p-2 text-muted-foreground" colSpan={6}>Nenhuma propriedade</td></tr>
+                    <tr><td className="p-2 text-muted-foreground" colSpan={7}>Nenhuma propriedade</td></tr>
                   )}
                 </tbody>
               </table>

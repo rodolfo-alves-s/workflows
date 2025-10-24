@@ -10,6 +10,7 @@ type PropertyRow = {
   data_type: string;
   reference_target_domain_id: string | null;
   reference_target_property_id: string | null;
+  reference_cardinality?: string | null;
   user_visible?: boolean;
   created_at: Date;
 };
@@ -39,8 +40,8 @@ export class PropertyService {
   async create(tenantId: string, domainId: string, dto: CreatePropertyDto): Promise<PropertyRow> {
     await this.assertDomainOwnedByTenant(domainId, tenantId);
     const res = await this.db.query<PropertyRow>(
-      'insert into "Property" (domain_id, display_name, data_name, data_type, reference_target_domain_id, reference_target_property_id, user_visible) values ($1, $2, $3, $4, $5, $6, $7) returning *',
-      [domainId, dto.displayName, dto.dataName, dto.dataType, dto.referenceTargetDomainId ?? null, dto.referenceTargetPropertyId ?? null, dto.userVisible ?? true],
+      'insert into "Property" (domain_id, display_name, data_name, data_type, reference_target_domain_id, reference_target_property_id, reference_cardinality, user_visible) values ($1, $2, $3, $4, $5, $6, $7, $8) returning *',
+      [domainId, dto.displayName, dto.dataName, dto.dataType, dto.referenceTargetDomainId ?? null, dto.referenceTargetPropertyId ?? null, dto.referenceCardinality ?? 'many_to_one', dto.userVisible ?? true],
     );
     return res.rows[0]!;
   }
@@ -54,8 +55,8 @@ export class PropertyService {
     const refProp = dto.referenceTargetPropertyId ?? existing.reference_target_property_id;
     const userVisible = dto.userVisible ?? (existing as any).user_visible ?? true;
     const res = await this.db.query<PropertyRow>(
-      'update "Property" set display_name=$1, data_name=$2, data_type=$3, reference_target_domain_id=$4, reference_target_property_id=$5, user_visible=$6 where id=$7 and domain_id=$8 returning *',
-      [displayName, dataName, dataType, refDomain, refProp, userVisible, id, domainId],
+      'update "Property" set display_name=$1, data_name=$2, data_type=$3, reference_target_domain_id=$4, reference_target_property_id=$5, reference_cardinality=$6, user_visible=$7 where id=$8 and domain_id=$9 returning *',
+      [displayName, dataName, dataType, refDomain, refProp, dto.referenceCardinality ?? (existing as any).reference_cardinality ?? 'many_to_one', userVisible, id, domainId],
     );
     return res.rows[0]!;
   }

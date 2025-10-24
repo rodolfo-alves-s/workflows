@@ -64,10 +64,12 @@ export class PgService implements OnModuleInit, OnModuleDestroy {
         data_type varchar not null,
         reference_target_domain_id uuid references "Domain"(id),
         reference_target_property_id uuid references "Property"(id),
+        reference_cardinality varchar default 'many_to_one',
         user_visible boolean not null default true,
         created_at timestamp not null default now(),
         unique (domain_id, data_name)
       );
+      alter table if exists "Property" add column if not exists reference_cardinality varchar default 'many_to_one';
       alter table if exists "Property" add column if not exists user_visible boolean not null default true;
       create table if not exists "WebhookEndpoint" (
         id uuid primary key default gen_random_uuid(),
