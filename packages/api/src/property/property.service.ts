@@ -10,6 +10,7 @@ type PropertyRow = {
   data_type: string;
   reference_target_domain_id: string | null;
   reference_target_property_id: string | null;
+  user_visible?: boolean;
   created_at: Date;
 };
 
@@ -24,7 +25,7 @@ export class PropertyService {
 
   async list(tenantId: string, domainId: string): Promise<PropertyRow[]> {
     await this.assertDomainOwnedByTenant(domainId, tenantId);
-    const res = await this.db.query<PropertyRow>('select * from "Property" where domain_id = $1 order by created_at desc', [domainId]);
+    const res = await this.db.query<PropertyRow>('select * from "Property" where domain_id = $1 order by display_name asc', [domainId]);
     return res.rows;
   }
 
@@ -38,8 +39,8 @@ export class PropertyService {
   async create(tenantId: string, domainId: string, dto: CreatePropertyDto): Promise<PropertyRow> {
     await this.assertDomainOwnedByTenant(domainId, tenantId);
     const res = await this.db.query<PropertyRow>(
-      'insert into "Property" (domain_id, display_name, data_name, data_type, reference_target_domain_id, reference_target_property_id) values ($1, $2, $3, $4, $5, $6) returning *',
-      [domainId, dto.displayName, dto.dataName, dto.dataType, dto.referenceTargetDomainId ?? null, dto.referenceTargetPropertyId ?? null],
+      'insert into "Property" (domain_id, display_name, data_name, data_type, reference_target_domain_id, reference_target_property_id, user_visible) values ($1, $2, $3, $4, $5, $6, $7) returning *',
+      [domainId, dto.displayName, dto.dataName, dto.dataType, dto.referenceTargetDomainId ?? null, dto.referenceTargetPropertyId ?? null, dto.userVisible ?? true],
     );
     return res.rows[0]!;
   }
@@ -51,9 +52,10 @@ export class PropertyService {
     const dataType = dto.dataType ?? existing.data_type;
     const refDomain = dto.referenceTargetDomainId ?? existing.reference_target_domain_id;
     const refProp = dto.referenceTargetPropertyId ?? existing.reference_target_property_id;
+    const userVisible = dto.userVisible ?? (existing as any).user_visible ?? true;
     const res = await this.db.query<PropertyRow>(
-      'update "Property" set display_name=$1, data_name=$2, data_type=$3, reference_target_domain_id=$4, reference_target_property_id=$5 where id=$6 and domain_id=$7 returning *',
-      [displayName, dataName, dataType, refDomain, refProp, id, domainId],
+      'update "Property" set display_name=$1, data_name=$2, data_type=$3, reference_target_domain_id=$4, reference_target_property_id=$5, user_visible=$6 where id=$7 and domain_id=$8 returning *',
+      [displayName, dataName, dataType, refDomain, refProp, userVisible, id, domainId],
     );
     return res.rows[0]!;
   }
@@ -65,4 +67,3 @@ export class PropertyService {
     return { ok: true };
   }
 }
-

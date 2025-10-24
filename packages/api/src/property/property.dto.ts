@@ -4,6 +4,7 @@ export interface CreatePropertyDto {
   dataType: string; // e.g., string, number, reference
   referenceTargetDomainId?: string | null;
   referenceTargetPropertyId?: string | null;
+  userVisible?: boolean;
 }
 
 export interface UpdatePropertyDto {
@@ -12,5 +13,5 @@ export interface UpdatePropertyDto {
   dataType?: string;
   referenceTargetDomainId?: string | null;
   referenceTargetPropertyId?: string | null;
+  userVisible?: boolean;
 }
-

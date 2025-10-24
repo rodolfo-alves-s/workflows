@@ -5,9 +5,10 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { toast } from 'sonner';
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 
-type Domain = { id: string; tenant_id: string; display_name: string; data_name: string; created_at: string };
-type Property = { id: string; domain_id: string; display_name: string; data_name: string; data_type: string };
+type Domain = { id: string; tenant_id: string; display_name: string; data_name: string; created_at: string; primary_key_property_id?: string | null };
+type Property = { id: string; domain_id: string; display_name: string; data_name: string; data_type: string; user_visible?: boolean };
 
 export default function AdminDomainsPage() {
   const [domains, setDomains] = useState<Domain[]>([]);
@@ -80,11 +81,13 @@ export default function AdminDomainsPage() {
   };
 
   const openProps = async (d: Domain) => {
-    setSelected(d);
     setPropOpen(true);
     try {
+      // Fetch fresh domain details to ensure primary_key_property_id is up-to-date
+      const fresh = await api<Domain>(`/domains/${d.id}`);
+      setSelected(fresh);
       const list = await api<Property[]>(`/domains/${d.id}/properties`);
-      setProperties(list);
+      setProperties([...list].sort((a,b)=> a.display_name.localeCompare(b.display_name)));
     } catch (e: any) {
       toast.error(e.message);
     }
@@ -92,6 +95,11 @@ export default function AdminDomainsPage() {
 
   const saveProp = async () => {
     if (!selected) return;
+    // Basic validations
+    const keyRe = /^[a-z][a-z0-9_]*$/;
+    if (!pName.trim()) { toast.error('Informe o nome da propriedade'); return; }
+    if (!pKey.trim() || !keyRe.test(pKey)) { toast.error('Chave inválida (use snake_case, começando com letra)'); return; }
+    if (properties.some(p=> p.data_name === pKey)) { toast.error('Já existe uma propriedade com essa chave'); return; }
     try {
       await api(`/domains/${selected.id}/properties`, {
         method: 'POST',
@@ -101,10 +109,11 @@ export default function AdminDomainsPage() {
           dataType: pType,
           referenceTargetDomainId: pType === 'reference' ? refDomainId || null : null,
           referenceTargetPropertyId: pType === 'reference' ? refPropertyId || null : null,
+          userVisible: true,
         }),
       });
       const list = await api<Property[]>(`/domains/${selected.id}/properties`);
-      setProperties(list);
+      setProperties([...list].sort((a,b)=> a.display_name.localeCompare(b.display_name)));
       setPName('');
       setPKey('');
       setRefDomainId('');
@@ -234,18 +243,49 @@ export default function AdminDomainsPage() {
             </div>
             <div className="border border-border/60 rounded-lg overflow-hidden bg-card">
               <table className="w-full text-sm">
-                <thead className="bg-muted/70"><tr><th className="p-2 text-left">Nome</th><th className="p-2 text-left">Chave</th><th className="p-2 text-left">Tipo</th><th className="p-2">Ações</th></tr></thead>
+                <thead className="bg-muted/70">
+                  <tr>
+                    <th className="p-2 text-left">Nome</th>
+                    <th className="p-2 text-left">Chave</th>
+                    <th className="p-2 text-left">Tipo</th>
+                    <th className="p-2 text-left">
+                      <TooltipProvider><Tooltip><TooltipTrigger asChild><span className="underline decoration-dotted cursor-help">Primária</span></TooltipTrigger><TooltipContent>Propriedade única que identifica registros (chave primária)</TooltipContent></Tooltip></TooltipProvider>
+                    </th>
+                    <th className="p-2 text-left">
+                      <TooltipProvider><Tooltip><TooltipTrigger asChild><span className="underline decoration-dotted cursor-help">Visível</span></TooltipTrigger><TooltipContent>Controla se esta propriedade é exibida na UI</TooltipContent></Tooltip></TooltipProvider>
+                    </th>
+                    <th className="p-2">Ações</th>
+                  </tr>
+                </thead>
                 <tbody>
                   {properties.map((p) => (
                     <tr key={p.id} className="border-t border-border/60">
                       <td className="p-2">{p.display_name}</td>
                       <td className="p-2 text-muted-foreground">{p.data_name}</td>
                       <td className="p-2 text-muted-foreground">{p.data_type}</td>
+                      <td className="p-2">
+                        <input
+                          type="radio"
+                          name="pk"
+                          checked={selected?.primary_key_property_id===p.id}
+                          onChange={async ()=>{
+                            try {
+                              await api(`/domains/${selected?.id}/primary_key`, { method:'PUT', body: JSON.stringify({ propertyId: p.id }) });
+                              setSelected(s=> s? { ...s, primary_key_property_id: p.id } as Domain : s);
+                              setDomains(prev=> prev.map(dom=> dom.id===selected?.id ? { ...dom, primary_key_property_id: p.id } as Domain : dom));
+                              toast.success('Chave primária definida');
+                            } catch(e:any){ toast.error(e.message);} }
+                          }
+                        />
+                      </td>
+                      <td className="p-2">
+                        <input type="checkbox" checked={p.user_visible!==false} onChange={async (e)=>{ try { await api(`/domains/${selected?.id}/properties/${p.id}`, { method:'PUT', body: JSON.stringify({ userVisible: e.target.checked }) }); setProperties(prev=> prev.map(x=> x.id===p.id? { ...x, user_visible: e.target.checked } : x)); } catch(err:any){ toast.error(err.message);} }} />
+                      </td>
                       <td className="p-2 text-right"><Button className="bg-destructive hover:bg-destructive/90" onClick={() => deleteProp(p.id)}>Excluir</Button></td>
                     </tr>
                   ))}
                   {properties.length === 0 && (
-                    <tr><td className="p-2 text-muted-foreground" colSpan={4}>Nenhuma propriedade</td></tr>
+                    <tr><td className="p-2 text-muted-foreground" colSpan={6}>Nenhuma propriedade</td></tr>
                   )}
                 </tbody>
               </table>
@@ -256,3 +296,4 @@ export default function AdminDomainsPage() {
     </div>
   );
 }
+

@@ -6,4 +6,5 @@ export interface CreateDomainDto {
 export interface UpdateDomainDto {
   displayName?: string;
   dataName?: string;
+  primaryKeyPropertyId?: string | null;
 }

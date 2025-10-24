@@ -44,9 +44,10 @@ export class DomainService {
     const existing = await this.get(tenantId, id);
     const displayName = dto.displayName ?? existing.display_name;
     const dataName = dto.dataName ?? existing.data_name;
+    const primaryKey = dto.primaryKeyPropertyId ?? existing.primary_key_property_id;
     const res = await this.db.query<DomainRow>(
-      'update "Domain" set display_name = $1, data_name = $2 where id = $3 and tenant_id = $4 returning id, tenant_id, display_name, data_name, primary_key_property_id, created_at',
-      [displayName, dataName, id, tenantId],
+      'update "Domain" set display_name = $1, data_name = $2, primary_key_property_id=$3 where id = $4 and tenant_id = $5 returning id, tenant_id, display_name, data_name, primary_key_property_id, created_at',
+      [displayName, dataName, primaryKey, id, tenantId],
     );
     return res.rows[0]!;
   }
@@ -55,5 +56,15 @@ export class DomainService {
     const res = await this.db.query('delete from "Domain" where id = $1 and tenant_id = $2', [id, tenantId]);
     if (res.rowCount === 0) throw new NotFoundException('Domain not found');
     return { ok: true };
+  }
+
+  async setPrimaryKey(tenantId: string, id: string, propertyId: string): Promise<DomainRow> {
+    // ensure domain exists
+    const dom = await this.get(tenantId, id);
+    // ensure property belongs to domain
+    const prop = await this.db.query<{ id: string }>('select id from "Property" where id=$1 and domain_id=$2 limit 1', [propertyId, id]);
+    if (prop.rows.length === 0) throw new NotFoundException('Property not found in domain');
+    const res = await this.db.query<DomainRow>('update "Domain" set primary_key_property_id=$1 where id=$2 and tenant_id=$3 returning id, tenant_id, display_name, data_name, primary_key_property_id, created_at', [propertyId, id, tenantId]);
+    return res.rows[0]!;
   }
 }
