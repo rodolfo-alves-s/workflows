@@ -95,10 +95,9 @@ export default function AdminDomainsPage() {
 
   const saveProp = async () => {
     if (!selected) return;
-    // Basic validations
-    const keyRe = /^[a-z][a-z0-9_]*$/;
+    // Basic validations (livre para padrões da empresa)
     if (!pName.trim()) { toast.error('Informe o nome da propriedade'); return; }
-    if (!pKey.trim() || !keyRe.test(pKey)) { toast.error('Chave inválida (use snake_case, começando com letra)'); return; }
+    if (!pKey.trim()) { toast.error('Informe a chave da propriedade'); return; }
     if (properties.some(p=> p.data_name === pKey)) { toast.error('Já existe uma propriedade com essa chave'); return; }
     try {
       await api(`/domains/${selected.id}/properties`, {
@@ -279,7 +278,17 @@ export default function AdminDomainsPage() {
                         />
                       </td>
                       <td className="p-2">
-                        <input type="checkbox" checked={p.user_visible!==false} onChange={async (e)=>{ try { await api(`/domains/${selected?.id}/properties/${p.id}`, { method:'PUT', body: JSON.stringify({ userVisible: e.target.checked }) }); setProperties(prev=> prev.map(x=> x.id===p.id? { ...x, user_visible: e.target.checked } : x)); } catch(err:any){ toast.error(err.message);} }} />
+                        <input
+                          type="checkbox"
+                          checked={p.user_visible!==false}
+                          onChange={async (e)=>{
+                            const checked = (e.currentTarget as HTMLInputElement).checked;
+                            try {
+                              await api(`/domains/${selected?.id}/properties/${p.id}`, { method:'PUT', body: JSON.stringify({ userVisible: checked }) });
+                              setProperties(prev=> prev.map(x=> x.id===p.id? { ...x, user_visible: checked } : x));
+                            } catch(err:any){ toast.error(err.message); }
+                          }}
+                        />
                       </td>
                       <td className="p-2 text-right"><Button className="bg-destructive hover:bg-destructive/90" onClick={() => deleteProp(p.id)}>Excluir</Button></td>
                     </tr>

@@ -10,7 +10,7 @@ import { AggregationBuilder, AggregationMapping } from '@/features/board/compone
 import { DomainPropertySelect } from '@/features/shared';
 
 type DomainRef = { id: string; display_name: string };
-type PropertyRef = { id: string; display_name: string };
+type PropertyRef = { id: string; display_name: string; user_visible?: boolean };
 
 type MappingKind = 'manual' | 'property' | 'aggregation';
 
@@ -59,8 +59,8 @@ export function FieldCreateModal({
         try {
           const b = await api<{ id: string; scope_domain_id: string }>(`/boards/${boardId}`);
           setDomainId(b.scope_domain_id);
-          const pr = await api<PropertyRef[]>(`/domains/${b.scope_domain_id}/properties`).catch(() => []);
-          setProps(pr);
+        const pr = await api<PropertyRef[]>(`/domains/${b.scope_domain_id}/properties`).catch(() => []);
+        setProps(pr.filter(p=> p.user_visible !== false));
         } catch {}
       })
       .catch(() => setDomains([]));
@@ -73,7 +73,7 @@ export function FieldCreateModal({
     if (id) {
       try {
         const p = await api<PropertyRef[]>(`/domains/${id}/properties`);
-        setProps(p);
+        setProps(p.filter(pp=> pp.user_visible !== false));
       } catch {}
     }
   };

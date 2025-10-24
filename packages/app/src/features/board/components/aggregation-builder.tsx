@@ -5,7 +5,7 @@ import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 
 type DomainRef = { id: string; display_name: string };
-type PropertyRef = { id: string; display_name: string };
+type PropertyRef = { id: string; display_name: string; user_visible?: boolean };
 
 type Op = 'SUM' | 'AVG' | 'MIN' | 'MAX' | 'COUNT';
 type SourceKind = 'property' | 'domain';
@@ -42,7 +42,10 @@ export function AggregationBuilder({ boardId, onChange }: { boardId: string; onC
         setDomains(ds);
         const dict: Record<string, PropertyRef[]> = {};
         for (const d of ds) {
-          try { dict[d.id] = await api<PropertyRef[]>(`/domains/${d.id}/properties`); } catch { dict[d.id] = []; }
+          try {
+            const list = await api<PropertyRef[]>(`/domains/${d.id}/properties`);
+            dict[d.id] = list.filter(p=> p.user_visible !== false);
+          } catch { dict[d.id] = []; }
         }
         setPropsByDomain(dict);
       } catch {}
