@@ -211,7 +211,7 @@ export function FieldCreateModal({
             <AggregationBuilder
               boardId={boardId}
               onChange={(m, valid, natural) => {
-                setAggMap(m);
+                setAggMap(valid ? m : null);
                 setAggNatural(natural);
               }}
             />
@@ -251,7 +251,7 @@ export function FieldCreateModal({
           )}
 
           <div className="pt-2 flex justify-end">
-            <Button onClick={createField} disabled={!name || (mappingKind === 'property' && (!propId))}>
+            <Button onClick={createField} disabled={!name || (mappingKind === 'property' && (!propId)) || (mappingKind==='aggregation' && !aggMap)}>
               Criar campo
             </Button>
           </div>
